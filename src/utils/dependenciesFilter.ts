@@ -22,6 +22,8 @@ function parseFilter(str?: string | string[], defaultValue = true): ((name: stri
 
   return (name) => {
     for (const reg of regex) {
+      // `g` and `y` regexes keep `lastIndex` between `test()` calls
+      reg.lastIndex = 0
       if (reg.test(name))
         return true
     }

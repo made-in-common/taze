@@ -44,3 +44,12 @@ it('createDependenciesFilter', () => {
   expect(filter('react-00')).toBe(true)
   expect(filter('react-0w')).toBe(false)
 })
+
+it('createDependenciesFilter with global regex flag', () => {
+  const filter = createDependenciesFilter('/^@types\\//g')
+
+  expect(filter('@types/node')).toBe(true)
+  expect(filter('@types/react')).toBe(true)
+  expect(filter('@types/react-dom')).toBe(true)
+  expect(filter('react')).toBe(false)
+})
