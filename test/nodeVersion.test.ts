@@ -84,6 +84,12 @@ describe('version reference parsing', () => {
     expect(selectVersionTarget('22.14.0', versions, 'patch')).toMatchObject({ target: '22.14.1' })
     expect(selectVersionTarget('20.10.0', versions, 'major')).toMatchObject({ target: '24.0.0', resolvedVersion: 'v24.0.0' })
   })
+
+  it('selects prerelease targets by semver precedence', () => {
+    const versions = ['v25.0.0-rc.1', 'v25.0.0-rc.9', 'v25.0.0-rc.10']
+    expect(selectVersionTarget('v25.0.0-rc.1', versions, 'default')).toMatchObject({ resolvedVersion: 'v25.0.0-rc.10' })
+    expect(selectVersionTarget('v25.0.0-rc.1', [...versions, 'v25.0.0'], 'default')).toMatchObject({ resolvedVersion: 'v25.0.0' })
+  })
 })
 
 describe('node diff', () => {

@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 import { createDebug } from 'obug'
 import { fetch as ofetch } from 'ofetch'
+import { coerce, comparePrerelease } from 'verkit'
 
 const debug = createDebug('taze:github')
 
@@ -122,7 +123,10 @@ function compareParsed(a: ParsedTag, b: ParsedTag): number {
   // stable releases sort after their prereleases
   if (a.prerelease !== b.prerelease)
     return a.prerelease ? -1 : 1
-  return a.raw.localeCompare(b.raw)
+  const pa = coerce(a.raw, { includePrerelease: true })
+  const pb = coerce(b.raw, { includePrerelease: true })
+  return (pa?.prerelease && pb?.prerelease ? comparePrerelease(pa, pb) : 0)
+    || a.raw.localeCompare(b.raw)
 }
 
 /**
@@ -225,7 +229,7 @@ export function selectTarget(
     if (options.reject?.(t))
       return false
     // must be strictly newer than the current ref
-    if (compareParsed(t, { ...current, prerelease: false, raw: current.raw }) <= 0)
+    if (compareParsed(t, current) <= 0)
       return false
 
     switch (mode) {

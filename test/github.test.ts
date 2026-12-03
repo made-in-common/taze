@@ -94,6 +94,18 @@ describe('selectTarget', () => {
     expect(selectTarget('v4.0.0', t, 'newest')).toEqual({ tag: 'v5.0.0-beta.1', resolvedTag: 'v5.0.0-beta.1' })
   })
 
+  it('updates a prerelease to a later prerelease or its release', () => {
+    expect(selectTarget('v2.0.0-rc.1', ['v2.0.0-rc.1', 'v2.0.0-rc.2'], 'default'))
+      .toEqual({ tag: 'v2.0.0-rc.2', resolvedTag: 'v2.0.0-rc.2' })
+    expect(selectTarget('v2.0.0-rc.1', ['v2.0.0-rc.2', 'v2.0.0'], 'default'))
+      .toEqual({ tag: 'v2.0.0', resolvedTag: 'v2.0.0' })
+  })
+
+  it('orders prereleases by semver precedence', () => {
+    expect(selectTarget('v1.0.0', ['v2.0.0-rc.9', 'v2.0.0-rc.10'], 'newest'))
+      .toEqual({ tag: 'v2.0.0-rc.10', resolvedTag: 'v2.0.0-rc.10' })
+  })
+
   it('returns undefined when already up to date', () => {
     expect(selectTarget('v4.1.1', tags, 'major')).toBeUndefined()
   })
