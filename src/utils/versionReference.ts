@@ -1,4 +1,5 @@
 import type { RangeMode } from '../types'
+import { coerce, comparePrerelease } from 'verkit'
 
 /**
  * Parse and select numeric version references such as those in `.node-version`
@@ -37,16 +38,26 @@ export function parseVersionReference(value: string): ParsedVersionReference | n
 }
 
 export function compareVersionReferences(a: ParsedVersionReference, b: ParsedVersionReference): number {
-  return (a.major - b.major) || (a.minor - b.minor) || (a.patch - b.patch)
-    // stable releases sort after their prereleases
-    || (a.prerelease === b.prerelease ? a.raw.localeCompare(b.raw) : a.prerelease ? -1 : 1)
+  const order = (a.major - b.major) || (a.minor - b.minor) || (a.patch - b.patch)
+  if (order)
+    return order
+  // stable releases sort after their prereleases
+  if (a.prerelease !== b.prerelease)
+    return a.prerelease ? -1 : 1
+  const pa = coerce(a.raw, { includePrerelease: true })
+  const pb = coerce(b.raw, { includePrerelease: true })
+  return (pa?.prerelease && pb?.prerelease ? comparePrerelease(pa, pb) : 0)
+    || a.raw.localeCompare(b.raw)
 }
 
 /**
  * Render `version` using the prefix and numeric granularity of `template`, so
- * `22` -> `24` stays major-only and `v22.14.0` -> `v24.1.0` stays full.
+ * `22` -> `24` stays major-only and `v22.14.0` -> `v24.1.0` stays full. A
+ * prerelease is written in full, as it has no shorter form.
  */
 export function formatVersionReference(version: ParsedVersionReference, template: ParsedVersionReference): string {
+  if (version.prerelease)
+    return `${template.prefix}${version.raw.replace(/^v/, '')}`
   const numeric = [version.major, version.minor, version.patch].slice(0, template.segments).join('.')
   return `${template.prefix}${numeric}`
 }
@@ -61,11 +72,10 @@ export function selectVersionTarget(currentValue: string, versions: string[], mo
     return
 
   const allowPrerelease = mode === 'newest' || mode === 'next' || current.prerelease
-  const stableCurrent = { ...current, prerelease: false }
   const candidates = versions
     .map(parseVersionReference)
     .filter((v): v is ParsedVersionReference => {
-      if (!v || (!allowPrerelease && v.prerelease) || compareVersionReferences(v, stableCurrent) <= 0)
+      if (!v || (!allowPrerelease && v.prerelease) || compareVersionReferences(v, current) <= 0)
         return false
       if (mode === 'patch')
         return v.major === current.major && v.minor === current.minor
