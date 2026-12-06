@@ -1,5 +1,5 @@
 import type { RangeMode } from '../types'
-import { findMinimumForRange, isGreaterThan, isLessThanOrEqual, isPrerelease, normalize, normalizeRange, satisfies } from 'verkit'
+import { findMinimumForRange, isGreaterThan, isLessThanOrEqual, isPrerelease, normalize, normalizeRange, satisfies, tryParseRange } from 'verkit'
 
 export function getVersionRangePrefix(v: string) {
   const leadings = ['>=', '<=', '>', '<', '~', '^']
@@ -109,9 +109,11 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
     version = tags.next && versions.includes(tags.next) ? tags.next : versions.at(-1) ?? null
   }
   else if (mode === 'stable') {
-    const range = changeVersionRange(current, 'default')
-    if (!range)
+    const rangeText = changeVersionRange(current, 'default')
+    if (!rangeText)
       return
+    // parse the range once, not once per version
+    const range = tryParseRange(rangeText) ?? rangeText
 
     versions
       .filter(ver => !ver.includes('-'))
@@ -126,9 +128,11 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
     return
   }
   else {
-    const range = changeVersionRange(current, mode)
-    if (!range)
+    const rangeText = changeVersionRange(current, mode)
+    if (!rangeText)
       throw new Error('invalid_range')
+    // parse the range once, not once per version
+    const range = tryParseRange(rangeText) ?? rangeText
 
     let maxVersion: string | null = tags.latest
     if (!satisfies(maxVersion, range))
