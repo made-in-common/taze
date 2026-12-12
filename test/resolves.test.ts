@@ -34,6 +34,13 @@ const provenancePackageData: PackageData = {
   provenance: { '0.0.1': 'trustedPublisher' },
 }
 
+// `vue@^2:peer` must be looked up as `vue`; asking for `vue@^2` would only
+// return 2.x candidates and never offer the 3.x replacement.
+const vuePackageData: PackageData = {
+  tags: { latest: '3.5.0' },
+  versions: ['2.7.16', '3.4.0', '3.5.0'],
+}
+
 fetchPackageMock.mockImplementation(async (spec: string) => {
   // Some callers pass a raw `name@version`/`name@range` spec straight through
   // (e.g. resolved from a yarn/pnpm override path); a real npm-arg parser
@@ -42,6 +49,8 @@ fetchPackageMock.mockImplementation(async (spec: string) => {
     return typescriptPackageData
   if (spec === '@test-zone/provenance')
     return provenancePackageData
+  if (spec === 'vue')
+    return vuePackageData
   if (spec === 'xyg-mdb')
     throw new Error('Not found')
   throw new Error(`No mock registered for package "${spec}"`)
@@ -366,6 +375,25 @@ it('resolveDependency', async () => {
   expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('typescript@5.0.0', '^4.0.0'), options, filter)).update)
   expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('foo@1>typescript', '^4.0.0'), options, filter)).update)
   expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('typescript@>=4.0.0 <5.0.0', '^4.0.0'), options, filter)).update)
+  expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('typescript:prod', '^4.0.0'), options, filter)).update)
+  expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('foo@1>typescript:prod', '^4.0.0'), options, filter)).update)
+
+  // `:peer` overrides replace a compatibility range, so raising the floor can
+  // only narrow it. They are skipped unless `--peer` asks for them.
+  const peerOverride = await resolveDependency(makePkgForPnpmOverrides('typescript:peer', '^4.0.0'), options, filter)
+  expect(peerOverride.resolveError).toBeUndefined()
+  expect(peerOverride.update).toBe(false)
+  expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('typescript:peer', '^4.0.0'), { ...options, peer: true }, filter)).update)
+
+  // packages policies match the package an overrides key points at, not the key
+  const vueOverride = await resolveDependency(makePkgForPnpmOverrides('vue@^2:peer', '^3.4.0'), { ...options, peer: true }, filter)
+  expect(vueOverride.resolveError).toBeUndefined()
+  expect(vueOverride.update).toBe(true)
+  expect(false).toBe((await resolveDependency(makePkgForPnpmOverrides('typescript:peer', '^4.0.0'), {
+    ...options,
+    peer: true,
+    packageMode: { typescript: 'ignore' },
+  }, filter)).update)
 })
 
 it('resolves a provenance downgrade for a package published without provenance after being trusted-published', async () => {

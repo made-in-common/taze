@@ -1,0 +1,9 @@
+packages:
+  - 'packages/*'
+
+overrides:
+  'vue:peer': '*'
+  'react:peer': ^18.0.0
+  '@types/node:prod': ^22.0.0
+  'vite@5>esbuild:optional': ^0.20.0
+  'stylelint:optional': '-'

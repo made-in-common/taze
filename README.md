@@ -95,11 +95,13 @@ Locked (fixed version without `^` or `~`) packages are skipped by default, use `
 
 ### Peer Dependencies
 
-Bumping version in `peerDependencies` is not enabled by default. Pass `--peer` option to include them in the update process.
+Bumping versions in `peerDependencies` and in `:peer` overrides is not enabled by default. Pass `--peer` to include them in the update process.
 
 ```bash
 taze --peer
 ```
+
+Both are compatibility ranges rather than installed versions: raising their floor narrows what a package accepts instead of pulling in an upgrade.
 
 ### Maturity Period
 

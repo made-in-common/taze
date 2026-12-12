@@ -20,9 +20,13 @@ async function loadPnpmWorkspace(
 
   const catalogs: PnpmWorkspaceMeta[] = []
 
-  function createPnpmWorkspaceEntry(name: string, map: Record<string, string>): PnpmWorkspaceMeta {
+  function createPnpmWorkspaceEntry(
+    name: string,
+    map: Record<string, string>,
+    overrideKey = false,
+  ): PnpmWorkspaceMeta {
     const deps: RawDep[] = Object.entries(map)
-      .map(([pkg, version]) => parseDependency({ name: pkg, version, type: 'pnpm-workspace', shouldUpdate }))
+      .map(([pkg, version]) => parseDependency({ name: pkg, version, type: 'pnpm-workspace', shouldUpdate, overrideKey }))
 
     return {
       name,
@@ -54,7 +58,7 @@ async function loadPnpmWorkspace(
 
   if (raw?.overrides) {
     catalogs.push(
-      createPnpmWorkspaceEntry('pnpm-workspace:overrides', raw.overrides),
+      createPnpmWorkspaceEntry('pnpm-workspace:overrides', raw.overrides, true),
     )
   }
 

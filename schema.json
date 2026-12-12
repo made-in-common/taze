@@ -69,7 +69,7 @@
     },
     "peer": {
       "type": "boolean",
-      "description": "Include peerDependencies in the update process."
+      "description": "Include peerDependencies and `:peer` overrides in the update process."
     },
     "depFields": {
       "type": "object",

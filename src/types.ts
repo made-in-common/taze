@@ -71,6 +71,14 @@ export interface RawDep {
   protocol?: Protocol
   hexHash?: string
   /**
+   * The dependency lives in an overrides map whose `source` does not identify
+   * it as such (pnpm-workspace.yaml `overrides` shares `'pnpm-workspace'` with
+   * catalogs), so `name` is the raw overrides key (`foo@1>bar`, `bar:peer`)
+   * instead of a plain package name. Registries parse the target package out
+   * of it before fetching.
+   */
+  overrideKey?: boolean
+  /**
    * Extra metadata carried by GitHub Actions dependencies
    * (`packageType: 'github-actions'`).
    * Describes how the `uses:` reference is written so it can be updated in place.
@@ -205,7 +213,7 @@ export interface CommonOptions {
    */
   fastNpmMetaApiEndpoint?: string
   /**
-   * Include peerDependencies in the update process
+   * Include peerDependencies and `:peer` overrides in the update process
    */
   peer?: boolean
   /**
