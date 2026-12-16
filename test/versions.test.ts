@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { changeVersionRange, filterDeprecatedVersions, filterVersionsByMaturityPeriod, getMaxSatisfying, getVersionRangePrefix } from '../src/utils/versions'
+import { changeVersionRange, filterDeprecatedVersions, filterVersionsByMaturityPeriod, getMaxSatisfying, getPrefixedVersion, getVersionRangePrefix } from '../src/utils/versions'
 
 it('getVersionRange', () => {
   expect('~').toBe(getVersionRangePrefix('~1.2.3'))
@@ -30,6 +30,17 @@ it('changeVersionRange', () => {
   expect(changeVersionRange('^1.2.3', 'patch')).toBe('~1.2.3')
   expect(changeVersionRange('>1.2.3', 'minor')).toBe('^1.2.4')
   expect(changeVersionRange('not-a-range', 'minor')).toBeNull()
+})
+
+it('getPrefixedVersion preserves upper bound on bounded comparator ranges when target satisfies it', () => {
+  expect(getPrefixedVersion('>=6.0.0 <7.0.0', '6.3.2')).toBe('>=6.3.2 <7.0.0')
+  expect(getPrefixedVersion('>=2.0.0 <=2.1.0', '2.1.0')).toBe('>=2.1.0 <=2.1.0')
+  expect(getPrefixedVersion('>1.0.0 <2.0.0', '1.5.0')).toBe('>1.5.0 <2.0.0')
+  // When target exceeds the upper bound (e.g. major/latest mode), drop the old upper bound
+  expect(getPrefixedVersion('>=6.0.0 <7.0.0', '7.8.6')).toBe('>=7.8.6')
+  // Unbounded ranges keep existing behavior
+  expect(getPrefixedVersion('>=6.0.0', '6.3.2')).toBe('>=6.3.2')
+  expect(getPrefixedVersion('^6.0.0', '6.3.2')).toBe('^6.3.2')
 })
 
 it('getMaxSatisfying', () => {

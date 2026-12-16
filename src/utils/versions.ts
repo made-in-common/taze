@@ -55,7 +55,16 @@ function applyVersionRangePrefix(version: string | null, prefix: string | null) 
   return prefix + version
 }
 
+const BOUNDED_RANGE_RE = /^(>=|>)\s*\S+(\s+(?:<=|<)\s*\S+)$/
+
 export function getPrefixedVersion(current: string, target: string) {
+  const boundedMatch = current.trim().match(BOUNDED_RANGE_RE)
+  if (boundedMatch) {
+    const [, lowerOp, upperBound] = boundedMatch
+    if (satisfies(target, upperBound.trim(), { includePrerelease: true }))
+      return `${lowerOp}${target}${upperBound}`
+  }
+
   const prefix = getVersionRangePrefix(current)
   return applyVersionRangePrefix(
     target,
