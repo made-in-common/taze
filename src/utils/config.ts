@@ -1,7 +1,22 @@
+import type { SemVerRange } from 'verkit'
 import type { CheckOptions } from '../types'
 import { toArray } from '@antfu/utils'
-import { satisfies } from 'verkit'
+import { satisfies, tryParseRange } from 'verkit'
 import { filterToRegex } from './dependenciesFilter'
+
+const EXCLUDE_RANGE_OPTIONS = { includePrerelease: true } as const
+const parsedExcludeRangeCache = new Map<string, SemVerRange | null>()
+
+function getParsedExcludeRange(range: string): SemVerRange | null {
+  let parsed = parsedExcludeRangeCache.get(range)
+  if (parsed === undefined) {
+    if (parsedExcludeRangeCache.size >= 1000)
+      parsedExcludeRangeCache.clear()
+    parsed = tryParseRange(range, EXCLUDE_RANGE_OPTIONS)
+    parsedExcludeRangeCache.set(range, parsed)
+  }
+  return parsed
+}
 
 export function getPackageMode(pkgName: string, options: CheckOptions) {
   if (!options.packageMode)
@@ -61,7 +76,8 @@ export function getExcludeVersionRanges(pkgName: string, options: CheckOptions):
 
 export function isVersionInExcludedRanges(version: string, ranges: string[]) {
   for (const range of ranges) {
-    if (satisfies(version, range, { includePrerelease: true }))
+    const parsed = getParsedExcludeRange(range)
+    if (parsed && satisfies(version, parsed))
       return true
   }
 

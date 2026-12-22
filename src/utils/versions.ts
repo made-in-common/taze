@@ -1,5 +1,24 @@
+import type { SemVer, SemVerRange } from 'verkit'
 import type { RangeMode } from '../types'
-import { findMinimumForRange, isGreaterThan, isLessThanOrEqual, isPrerelease, normalize, normalizeRange, satisfies, tryParseRange } from 'verkit'
+import { compare, findMinimumForRange, isGreaterThan, isPrerelease, normalize, normalizeRange, satisfies, tryParse, tryParseRange } from 'verkit'
+
+const ISO_UTC_MS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+
+function hasPrereleaseTag(version: string): boolean {
+  const dashIndex = version.indexOf('-')
+  if (dashIndex === -1)
+    return false
+  const plusIndex = version.indexOf('+')
+  return plusIndex === -1 || dashIndex < plusIndex
+}
+
+function rangeAllowsPrerelease(range: SemVerRange | string): boolean {
+  if (typeof range === 'string')
+    return true
+  if (range.options.includePrerelease)
+    return true
+  return range.sets.some(set => set.some(c => Boolean(c.version?.prerelease?.length)))
+}
 
 export function getVersionRangePrefix(v: string) {
   const leadings = ['>=', '<=', '>', '<', '~', '^']
@@ -111,12 +130,21 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
       // only consider prerelease candidates if either the currently installed
       // version or the registry's `latest` tag is itself on a prerelease track
       const allowPrerelease = currentIsPrerelease || latestIsPrerelease
+      const parsedLatest = latest ? tryParse(latest) : null
 
-      const candidates = versions.filter(ver =>
-        (allowPrerelease || !isPrerelease(ver)) && (!latest || isLessThanOrEqual(ver, latest)),
-      )
-
-      version = candidates.at(-1) ?? null
+      // Equivalent to `candidates.at(-1)`: scan from the end and stop on the first match.
+      for (let i = versions.length - 1; i >= 0; i--) {
+        const ver = versions[i]
+        if (!allowPrerelease && hasPrereleaseTag(ver))
+          continue
+        if (parsedLatest) {
+          const parsedVer = tryParse(ver)
+          if (!parsedVer || compare(parsedVer, parsedLatest) > 0)
+            continue
+        }
+        version = ver
+        break
+      }
     }
   }
   else if (mode === 'newest') {
@@ -169,14 +197,27 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
         maxVersion = channelTag
     }
 
-    versions.forEach((ver) => {
-      if (satisfies(ver, range)) {
-        if (!maxVersion || isLessThanOrEqual(ver, maxVersion)) {
-          if (!version || isGreaterThan(ver, version))
-            version = ver
-        }
+    if (maxVersion && versions.includes(maxVersion))
+      return maxVersion
+
+    const allowPrerelease = rangeAllowsPrerelease(range)
+    const parsedMax = maxVersion ? tryParse(maxVersion) : null
+    let bestParsed: SemVer | null = null
+
+    for (let i = 0; i < versions.length; i++) {
+      const ver = versions[i]
+      if (!allowPrerelease && hasPrereleaseTag(ver))
+        continue
+      const parsedVer = tryParse(ver)
+      if (!parsedVer || !satisfies(parsedVer, range))
+        continue
+      if (parsedMax && compare(parsedVer, parsedMax) > 0)
+        continue
+      if (!bestParsed || compare(parsedVer, bestParsed) > 0) {
+        bestParsed = parsedVer
+        version = ver
       }
-    })
+    }
   }
 
   if (!version)
@@ -198,8 +239,8 @@ export function filterVersionsByMaturityPeriod(
     return versions
   }
 
-  const now = new Date()
-  const cutoffDate = new Date(now.getTime() - (maturityPeriodDays * 24 * 60 * 60 * 1000))
+  const cutoffMs = Date.now() - (maturityPeriodDays * 24 * 60 * 60 * 1000)
+  const cutoffIso = new Date(cutoffMs).toISOString()
 
   return versions.filter((version) => {
     const versionTime = time[version]
@@ -207,9 +248,11 @@ export function filterVersionsByMaturityPeriod(
       return true
     }
 
-    const releaseDate = new Date(versionTime)
-    const isMature = releaseDate < cutoffDate
+    // Standard npm ISO-8601 UTC timestamps (`YYYY-MM-DDTHH:mm:ss.sssZ`) compare
+    // identically as strings without allocating a Date per version.
+    if (versionTime.length === 24 && ISO_UTC_MS_RE.test(versionTime))
+      return versionTime < cutoffIso
 
-    return isMature
+    return Date.parse(versionTime) < cutoffMs
   })
 }

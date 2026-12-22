@@ -288,3 +288,27 @@ it('stable mode should ignore prereleases and use filtered candidates', () => {
   expect(getMaxSatisfying(versions, '^1.0.0', 'stable', tags)).toBe('1.1.0')
   expect(getMaxSatisfying(versions, '~1.0.0', 'stable', tags)).toBe('1.0.0')
 })
+
+it('getMaxSatisfying fast paths preserve prerelease, build metadata, and filtered latest semantics', () => {
+  // O(1) latest fast path when tags.latest satisfies range and is in filtered versions
+  expect(getMaxSatisfying(['1.0.0', '1.2.0', '1.3.0', '2.0.0'], '^1.0.0', 'default', { latest: '1.3.0' })).toBe('1.3.0')
+
+  // Build metadata containing a hyphen is NOT a prerelease and must still match
+  expect(getMaxSatisfying(['1.0.0', '1.2.0-beta.1', '1.2.0+build-1'], '^1.0.0', 'default', { latest: '2.0.0' })).toBe('1.2.0+build-1')
+
+  // Backward scan in `latest` mode when `tags.latest` was filtered out (e.g. maturity/exclude)
+  expect(getMaxSatisfying(['1.0.0', '1.1.0', '1.2.0-beta.1', '2.0.0'], '^1.0.0', 'latest', { latest: '1.5.0' })).toBe('1.1.0')
+  expect(getMaxSatisfying(['1.0.0', '1.2.0-beta.1', '1.3.0-beta.2'], '^1.2.0-beta.1', 'latest', { latest: '1.5.0' })).toBe('1.3.0-beta.2')
+})
+
+it('filterVersionsByMaturityPeriod handles both standard 24-char ISO and non-standard timestamps', () => {
+  const versions = ['1.0.0', '1.1.0', '1.2.0', '1.3.0']
+  const time = {
+    '1.0.0': '2020-01-01T00:00:00.000Z', // 24-char ISO UTC fast path (mature)
+    '1.1.0': '2020-01-01T00:00:00Z', // non-24-char ISO fallback (mature)
+    '1.2.0': '2099-01-01T00:00:00+02:00', // timezone offset fallback (immature)
+    '1.3.0': '2099-01-01T00:00:00.000Z', // 24-char ISO UTC fast path (immature)
+  }
+
+  expect(filterVersionsByMaturityPeriod(versions, time, 7)).toEqual(['1.0.0', '1.1.0'])
+})
