@@ -4,13 +4,15 @@ import type { Manifest } from '../types'
 import * as fs from 'node:fs/promises'
 import detectIndent from 'detect-indent'
 import { resolve } from 'pathe'
-import { Document, parseDocument as parseYaml, stringify as stringifyYaml } from 'yaml'
 import { builtinAddons } from '../../addons'
 import { dumpDependencies, getByPath, parseDependency } from '../dependencies'
 import { dumpDependencyFields, parseDependencyFields } from '../fields'
 
 export async function readYAML(filepath: string): Promise<DocumentType> {
-  const content = await fs.readFile(filepath, 'utf-8')
+  const [content, { Document, parseDocument: parseYaml }] = await Promise.all([
+    fs.readFile(filepath, 'utf-8'),
+    import('yaml'),
+  ])
   if (!content)
     return new Document({})
 
@@ -24,9 +26,12 @@ export async function readYAML(filepath: string): Promise<DocumentType> {
 }
 
 async function writeYAML(filepath: string, data: DocumentType | Record<string, unknown>) {
-  const { amount, type } = await fs.readFile(filepath, 'utf-8')
-    .then(detectIndent)
-    .catch(Object.create)
+  const [{ amount, type }, { stringify: stringifyYaml }] = await Promise.all([
+    fs.readFile(filepath, 'utf-8')
+      .then(detectIndent)
+      .catch(Object.create),
+    import('yaml'),
+  ])
 
   const indent = (type === 'tab' ? 2 : amount) ?? 2
 
@@ -82,7 +87,7 @@ export async function writePackageYAML(
     throw new Error('Package type is not supported')
   }
 
-  const doc = pkg.yamlDocument || new Document(pkg.raw)
+  const doc = pkg.yamlDocument || new (await import('yaml')).Document(pkg.raw)
 
   const changed = dumpDependencyFields(pkg.resolved, options, {
     has: key => !!getByPath(doc.toJS(), key),

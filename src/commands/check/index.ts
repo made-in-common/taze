@@ -5,19 +5,17 @@ import type {
   CheckOptions,
   PackageMeta,
 } from '../../types'
-import { detect, parseNi, parseNup, run } from '@antfu/ni'
-import prompts from '@posva/prompts'
 import c from 'ansis'
 import { builtinAddons } from '../../addons'
 import { CheckPackages } from '../../api/check'
-import { createMultiProgressBar } from '../../log'
 import { writePackage } from '../../manifests'
-import { promptInteractive } from './interactive'
 import { outputErr, outputJson, renderPackages } from './render'
 
 export async function check(options: CheckOptions) {
   let exitCode = 0
-  const bars = (options.loglevel === 'silent' || options.json) ? null : createMultiProgressBar()
+  const bars = (options.loglevel === 'silent' || options.json)
+    ? null
+    : (await import('../../log')).createMultiProgressBar()
   let packagesBar: SingleBar | undefined
   const depBar = bars?.create(1, 0)
 
@@ -75,8 +73,10 @@ export async function check(options: CheckOptions) {
     return exitCode
   }
 
-  if (options.interactive)
+  if (options.interactive) {
+    const { promptInteractive } = await import('./interactive')
     resolvePkgs = await promptInteractive(resolvePkgs, options)
+  }
 
   const { lines, errLines } = renderPackages(resolvePkgs, options)
 
@@ -119,6 +119,7 @@ export async function check(options: CheckOptions) {
     outputErr(errLines)
 
   if (options.interactive && !options.write) {
+    const { default: prompts } = await import('@posva/prompts')
     options.write = await prompts([
       {
         name: 'write',
@@ -165,8 +166,11 @@ export async function check(options: CheckOptions) {
   else if (hasChanges) {
     const cwd = options.cwd || undefined
     let packageManager: Agent | undefined
+    const needsNi = options.install || options.update || (!options.interactive && hasPackageManagerChanges)
+    const ni = needsNi ? await import('@antfu/ni') : undefined
+
     if (!options.install && !options.update && !options.interactive && hasPackageManagerChanges) {
-      packageManager = await detect({ cwd })
+      packageManager = await ni!.detect({ cwd })
 
       // Determine the most common package file type for the message
       const fileTypes = resolvePkgs
@@ -194,6 +198,7 @@ export async function check(options: CheckOptions) {
     }
 
     if (options.interactive && !options.install && hasPackageManagerChanges) {
+      const { default: prompts } = await import('@posva/prompts')
       options.install = await prompts([
         {
           name: 'install',
@@ -205,6 +210,7 @@ export async function check(options: CheckOptions) {
     }
 
     if (options.install) {
+      const { parseNi, run } = ni ?? await import('@antfu/ni')
       console.log(c.magenta('installing...'))
       console.log()
 
@@ -212,6 +218,7 @@ export async function check(options: CheckOptions) {
     }
 
     if (options.update) {
+      const { detect, parseNup, run } = ni ?? await import('@antfu/ni')
       packageManager ||= await detect({ cwd })
       console.log(c.magenta('updating...'))
       console.log()

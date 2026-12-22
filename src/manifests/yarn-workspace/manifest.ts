@@ -5,7 +5,6 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { join, resolve } from 'pathe'
-import { parsePnpmWorkspaceYaml } from 'pnpm-workspace-yaml'
 import { dumpDependencies, parseDependency } from '../dependencies'
 
 async function loadYarnWorkspace(
@@ -14,7 +13,10 @@ async function loadYarnWorkspace(
   shouldUpdate: (name: string) => boolean,
 ): Promise<YarnWorkspaceMeta[]> {
   const filepath = resolve(options.cwd ?? '', relative)
-  const rawText = await readFile(filepath, 'utf-8')
+  const [rawText, { parsePnpmWorkspaceYaml }] = await Promise.all([
+    readFile(filepath, 'utf-8'),
+    import('pnpm-workspace-yaml'),
+  ])
   const context = parsePnpmWorkspaceYaml(rawText)
   const raw = context.getDocument().toJSON()
 

@@ -1,7 +1,5 @@
 import { promises as fs } from 'node:fs'
 import { createDebug } from 'obug'
-import { detect } from 'package-manager-detector'
-import { parsePnpmWorkspaceYaml } from 'pnpm-workspace-yaml'
 
 export const debug = createDebug('taze:config')
 
@@ -12,7 +10,10 @@ export async function readYamlTop(filepath: string | undefined): Promise<Record<
   if (!filepath)
     return null
   try {
-    const text = await fs.readFile(filepath, 'utf-8')
+    const [text, { parsePnpmWorkspaceYaml }] = await Promise.all([
+      fs.readFile(filepath, 'utf-8'),
+      import('pnpm-workspace-yaml'),
+    ])
     return parsePnpmWorkspaceYaml(text).getDocument().toJSON() as any
   }
   catch (e) {
@@ -45,6 +46,7 @@ export function parseSemverParts(version: string | undefined): { major: number, 
 // hook. The library's own `DetectResult.version` collapses yarn >= 2 to
 // "berry", so we snapshot the unprocessed value here.
 export async function detectAgentAndVersion(cwd: string): Promise<{ name: string, version: string } | null> {
+  const { detect } = await import('package-manager-detector')
   let matched: { name: string, version: string } | null = null
   await detect({
     cwd,

@@ -1,19 +1,21 @@
 import type { Document as DocumentType, Scalar } from 'yaml'
 import type { CommonOptions, GitHubActionMeta, PackageMeta, RawDep } from '../../types'
 import type { Manifest } from '../types'
+import { existsSync } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import process from 'node:process'
 import detectIndent from 'detect-indent'
-import { resolve } from 'pathe'
-import { glob } from 'tinyglobby'
-import { isScalar, parseDocument as parseYaml, stringify as stringifyYaml, visit } from 'yaml'
+import { join, resolve } from 'pathe'
 import { DEFAULT_IGNORE_PATHS } from '../../constants'
 import { formatUses, parseUses, resolveGitHubActionStyle } from '../../utils/github'
 
 async function writeYAML(filepath: string, data: DocumentType | Record<string, unknown>) {
-  const { amount, type } = await fs.readFile(filepath, 'utf-8')
-    .then(detectIndent)
-    .catch(Object.create)
+  const [{ amount, type }, { stringify: stringifyYaml }] = await Promise.all([
+    fs.readFile(filepath, 'utf-8')
+      .then(detectIndent)
+      .catch(Object.create),
+    import('yaml'),
+  ])
 
   const indent = (type === 'tab' ? 2 : amount) ?? 2
 
@@ -38,6 +40,14 @@ function isGitHubActionsPath(filepath: string): boolean {
 }
 
 async function loadGitHubActionsFiles(options: CommonOptions): Promise<string[]> {
+  const cwd = resolve(options.cwd || process.cwd())
+  if (!options.recursive) {
+    const hasGithubDir = existsSync(join(cwd, '.github'))
+    const hasRootAction = existsSync(join(cwd, 'action.yml')) || existsSync(join(cwd, 'action.yaml'))
+    if (!hasGithubDir && !hasRootAction)
+      return []
+  }
+
   const ignore = DEFAULT_IGNORE_PATHS.concat(options.ignorePaths || [])
   const patterns = options.recursive
     ? [
@@ -57,8 +67,9 @@ async function loadGitHubActionsFiles(options: CommonOptions): Promise<string[]>
         'action.yaml',
       ]
 
+  const { glob } = await import('tinyglobby')
   const files = await glob(patterns, {
-    cwd: resolve(options.cwd || process.cwd()),
+    cwd,
     ignore,
     onlyFiles: true,
     dot: true,
@@ -74,7 +85,10 @@ async function loadGitHubAction(
   shouldUpdate: (name: string) => boolean,
 ): Promise<PackageMeta[]> {
   const filepath = resolve(options.cwd ?? '', relative)
-  const content = await fs.readFile(filepath, 'utf-8')
+  const [content, { isScalar, parseDocument: parseYaml, visit }] = await Promise.all([
+    fs.readFile(filepath, 'utf-8'),
+    import('yaml'),
+  ])
   const doc = parseYaml(content)
 
   if (doc.errors.length)

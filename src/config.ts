@@ -1,13 +1,79 @@
 import type { CheckOptions, CommonOptions, GitHubActionStyle, RetryOptions } from './types'
+import { statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { dirname, parse, resolve } from 'node:path'
 import process from 'node:process'
 import { toArray } from '@antfu/utils'
 import deepmerge from 'deepmerge'
 import { createDebug } from 'obug'
-import { createConfigLoader } from 'unconfig'
 import { DEFAULT_CHECK_OPTIONS } from './constants'
 import { inferConfig } from './utils/inferConfig'
 
 const debug = createDebug('taze:config')
+
+const CONFIG_SOURCE_FILES: readonly (readonly string[])[] = [
+  ['taze.config.mts', 'taze.config.cts', 'taze.config.ts', 'taze.config.mjs', 'taze.config.cjs', 'taze.config.js', 'taze.config.json', 'taze.config'],
+  ['.tazerc.json', '.tazerc'],
+]
+
+function isExistingFile(filepath: string): boolean {
+  try {
+    return statSync(filepath).isFile()
+  }
+  catch {
+    return false
+  }
+}
+
+function findConfigFile(cwd: string): string | undefined {
+  const stopAt = parse(cwd).root
+  for (const candidates of CONFIG_SOURCE_FILES) {
+    let current = cwd
+    while (current && current !== stopAt) {
+      for (const name of candidates) {
+        const filepath = resolve(current, name)
+        if (isExistingFile(filepath))
+          return filepath
+      }
+      const parent = dirname(current)
+      if (parent === current)
+        break
+      current = parent
+    }
+  }
+  return undefined
+}
+
+async function loadUserConfig(cwd: string): Promise<{ source?: string, config?: CommonOptions }> {
+  const filepath = findConfigFile(cwd)
+  if (!filepath)
+    return {}
+
+  // Fast-path JSON config files (`.tazerc.json`, `.tazerc`, `taze.config.json`)
+  // without paying the startup cost of importing `unconfig` / `jiti`.
+  if (filepath.endsWith('.json') || filepath.endsWith('.tazerc')) {
+    try {
+      const parsed = JSON.parse(await readFile(filepath, 'utf-8'))
+      if (parsed && typeof parsed === 'object')
+        return { source: filepath, config: parsed as CommonOptions }
+    }
+    catch {
+      // Fall back to unconfig for non-strict JSON / other formats.
+    }
+  }
+
+  const { createConfigLoader } = await import('unconfig')
+  const loader = createConfigLoader<CommonOptions>({
+    sources: [
+      { files: ['taze.config'] },
+      { files: ['.tazerc'], extensions: ['json', ''] },
+    ],
+    cwd,
+    merge: false,
+  })
+  const loaded = await loader.load()
+  return loaded.sources.length ? { source: loaded.sources[0], config: loaded.config } : {}
+}
 
 /**
  * The raw option shape accepted from the CLI, before normalization.
@@ -95,33 +161,16 @@ export async function resolveConfig(
   const defaults = DEFAULT_CHECK_OPTIONS
   options = normalizeConfig(normalizeCliOptions(options))
 
-  const loader = createConfigLoader<CommonOptions>({
-    sources: [
-      {
-        files: [
-          'taze.config',
-        ],
-      },
-      {
-        files: [
-          '.tazerc',
-        ],
-        extensions: ['json', ''],
-      },
-    ],
-    cwd: options.cwd || process.cwd(),
-    merge: false,
-  })
-
-  const config = await loader.load()
+  const cwd = options.cwd || process.cwd()
+  const loaded = await loadUserConfig(cwd)
 
   let merged: CommonOptions
-  if (!config.sources.length) {
+  if (!loaded.source || !loaded.config) {
     merged = deepmerge(defaults, options)
   }
   else {
-    debug(`config file found ${config.sources[0]}`)
-    const configOptions = normalizeConfig(config.config)
+    debug(`config file found ${loaded.source}`)
+    const configOptions = normalizeConfig(loaded.config)
     merged = deepmerge(deepmerge(defaults, configOptions), options)
   }
 

@@ -1,9 +1,9 @@
 import type { CommonOptions, NodeVersionMeta, PackageMeta } from '../../types'
 import type { Manifest } from '../types'
+import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
-import { resolve } from 'pathe'
-import { glob } from 'tinyglobby'
+import { join, resolve } from 'pathe'
 import { DEFAULT_IGNORE_PATHS } from '../../constants'
 
 // The first line that is *only* a version reference. Comment lines (`# ...`),
@@ -63,9 +63,26 @@ export const nodeVersionManifest: Manifest = {
   enabled: options => options.nodeVersion !== false,
   match: filepath => NODE_VERSION_FILE_RE.test(filepath),
   discover: async (options) => {
+    const cwd = resolve(options.cwd || process.cwd())
+    const ignorePaths = Array.isArray(options.ignorePaths)
+      ? options.ignorePaths.filter(Boolean)
+      : options.ignorePaths
+        ? [options.ignorePaths]
+        : []
+
+    if (!options.recursive && !ignorePaths.length) {
+      const files: string[] = []
+      if (existsSync(join(cwd, '.node-version')))
+        files.push('.node-version')
+      if (existsSync(join(cwd, '.nvmrc')))
+        files.push('.nvmrc')
+      return files
+    }
+
+    const { glob } = await import('tinyglobby')
     const files = await glob(options.recursive ? ['**/.node-version', '**/.nvmrc'] : ['.node-version', '.nvmrc'], {
-      cwd: resolve(options.cwd || process.cwd()),
-      ignore: DEFAULT_IGNORE_PATHS.concat(options.ignorePaths || []),
+      cwd,
+      ignore: DEFAULT_IGNORE_PATHS.concat(ignorePaths),
       onlyFiles: true,
       dot: true,
       expandDirectories: false,

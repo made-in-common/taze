@@ -3,13 +3,8 @@ import type { CliOptions } from './config'
 import type { RangeMode } from './types'
 import process from 'node:process'
 import { cac } from 'cac'
-import restoreCursor from 'restore-cursor'
 import pkgJson from '../package.json'
-import { check } from './commands/check'
-import { checkGlobal } from './commands/check/checkGlobal'
-import { resolveConfig } from './config'
-import { LOG_LEVELS, MODE_CHOICES } from './constants'
-import { SORT_CHOICES } from './utils/sort'
+import { LOG_LEVELS, MODE_CHOICES, SORT_CHOICES } from './constants'
 
 const cli: CAC = cac('taze')
 
@@ -69,13 +64,23 @@ const command = cli
       process.exit(1)
     }
 
+    if (process.stdout.isTTY) {
+      const { default: restoreCursor } = await import('restore-cursor')
+      restoreCursor()
+    }
+
+    const { resolveConfig } = await import('./config')
     const resolved = await resolveConfig(options)
 
     let exitCode
-    if (options.global)
+    if (options.global) {
+      const { checkGlobal } = await import('./commands/check/checkGlobal')
       exitCode = await checkGlobal(resolved)
-    else
+    }
+    else {
+      const { check } = await import('./commands/check')
       exitCode = await check(resolved)
+    }
 
     process.exit(exitCode)
   })
@@ -100,5 +105,3 @@ cli.help()
 cli.version(pkgJson.version)
 
 cli.parse()
-
-restoreCursor()

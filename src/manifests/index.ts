@@ -1,9 +1,9 @@
 import type { CommonOptions, PackageMeta } from '../types'
 import type { Manifest } from './types'
+import { existsSync } from 'node:fs'
 import process from 'node:process'
 import { up as findUp } from 'empathic/find'
 import { dirname, join, resolve } from 'pathe'
-import { glob } from 'tinyglobby'
 import { DEFAULT_IGNORE_PATHS } from '../constants'
 import { createDependenciesFilter } from '../utils/dependenciesFilter'
 import { bunWorkspaceManifest } from './bun-workspace'
@@ -22,6 +22,8 @@ export type { Manifest } from './types'
  * source by adding it here; discovery and write routing pick it up
  * automatically. Users can supply extra ones via `options.manifests`.
  */
+const WORKSPACE_MARKERS = ['.git', 'pnpm-workspace.yaml', '.yarnrc.yml', 'bun.lockb', 'bun.lock'] as const
+
 export const builtinManifests: Manifest[] = [
   yarnWorkspaceManifest,
   pnpmWorkspaceManifest,
@@ -80,16 +82,9 @@ async function discoverPackageFiles(options: CommonOptions): Promise<string[]> {
   let packagesNames: string[] = []
 
   if (options.recursive) {
-    // Look for both package.yaml and package.json files
-    const yamlPackages = await glob('**/package.yaml', {
-      ignore: DEFAULT_IGNORE_PATHS.concat(options.ignorePaths || []),
-      cwd: options.cwd,
-      onlyFiles: true,
-      dot: false,
-      expandDirectories: false,
-    })
-
-    const jsonPackages = await glob('**/package.json', {
+    const { glob } = await import('tinyglobby')
+    // Single filesystem traversal for both package.yaml and package.json
+    const allPackages = await glob(['**/package.yaml', '**/package.json'], {
       ignore: DEFAULT_IGNORE_PATHS.concat(options.ignorePaths || []),
       cwd: options.cwd,
       onlyFiles: true,
@@ -99,51 +94,53 @@ async function discoverPackageFiles(options: CommonOptions): Promise<string[]> {
 
     // Prioritize package.yaml over package.json in the same directory
     const packageDirs = new Set<string>()
+    const jsonPackages: string[] = []
 
-    // Add all package.yaml files first (higher priority)
-    for (const yamlPkg of yamlPackages) {
-      packagesNames.push(yamlPkg)
-      const dir = dirname(yamlPkg)
-      packageDirs.add(dir)
+    for (const pkgPath of allPackages) {
+      if (pkgPath.endsWith('package.yaml')) {
+        packagesNames.push(pkgPath)
+        packageDirs.add(dirname(pkgPath))
+      }
+      else {
+        jsonPackages.push(pkgPath)
+      }
     }
 
-    // Add package.json files only if no package.yaml exists in the same directory
     for (const jsonPkg of jsonPackages) {
-      const dir = dirname(jsonPkg)
-      if (!packageDirs.has(dir)) {
+      if (!packageDirs.has(dirname(jsonPkg)))
         packagesNames.push(jsonPkg)
-      }
     }
   }
   else {
-    packagesNames = await glob('package.{yaml,json}', { cwd })
+    if (existsSync(join(cwd, 'package.json')))
+      packagesNames.push('package.json')
+    if (existsSync(join(cwd, 'package.yaml')))
+      packagesNames.push('package.yaml')
   }
 
   packagesNames = packagesNames.sort((a, b) => a.localeCompare(b))
 
   if (options.ignoreOtherWorkspaces) {
-    packagesNames = (await Promise.all(
-      packagesNames.map(async (packagePath) => {
-        if (!packagePath.includes('/'))
-          return [packagePath]
+    const dirIsOtherWorkspace = new Map<string, boolean>()
 
-        const absolute = join(cwd, packagePath)
-        const gitDir = findUp('.git', { cwd: absolute, last: cwd })
-        if (gitDir && dirname(gitDir) !== cwd)
-          return []
-        const pnpmWorkspace = findUp('pnpm-workspace.yaml', { cwd: absolute, last: cwd })
-        if (pnpmWorkspace && dirname(pnpmWorkspace) !== cwd)
-          return []
-        const yarnWorkspace = findUp('.yarnrc.yml', { cwd: absolute, last: cwd })
-        if (yarnWorkspace && dirname(yarnWorkspace) !== cwd)
-          return []
-        const bunLock = findUp('bun.lockb', { cwd: absolute, last: cwd })
-          || findUp('bun.lock', { cwd: absolute, last: cwd })
-        if (bunLock && dirname(bunLock) !== cwd)
-          return []
-        return [packagePath]
-      }),
-    )).flat()
+    const isOtherWorkspaceDir = (dir: string): boolean => {
+      const cached = dirIsOtherWorkspace.get(dir)
+      if (cached !== undefined)
+        return cached
+
+      const result = WORKSPACE_MARKERS.some((marker) => {
+        const found = findUp(marker, { cwd: dir, last: cwd })
+        return Boolean(found && dirname(found) !== cwd)
+      })
+      dirIsOtherWorkspace.set(dir, result)
+      return result
+    }
+
+    packagesNames = packagesNames.filter((packagePath) => {
+      if (!packagePath.includes('/'))
+        return true
+      return !isOtherWorkspaceDir(dirname(join(cwd, packagePath)))
+    })
   }
 
   return packagesNames
@@ -152,18 +149,17 @@ async function discoverPackageFiles(options: CommonOptions): Promise<string[]> {
 export async function loadPackages(options: CommonOptions): Promise<PackageMeta[]> {
   const filter = createDependenciesFilter(options.include, options.exclude)
 
-  // Collect discovery results from every source, tagged with a load order.
+  // Collect discovery results from every source in parallel, tagged with a load order.
   // package.json / package.yaml share the core discovery (order 0); catalog
   // files load before them (negative order) and GitHub Actions after (order 1).
-  const groups: { order: number, paths: string[] }[] = [
-    { order: 0, paths: await discoverPackageFiles(options) },
-  ]
+  const enabledDiscoverers = getManifests(options).filter(m => m.discover && isManifestEnabled(m, options))
 
-  for (const manifest of getManifests(options)) {
-    if (!manifest.discover || !isManifestEnabled(manifest, options))
-      continue
-    groups.push({ order: manifest.order ?? 0, paths: await manifest.discover(options) })
-  }
+  const groups = await Promise.all([
+    discoverPackageFiles(options).then(paths => ({ order: 0, paths })),
+    ...enabledDiscoverers.map(manifest =>
+      manifest.discover!(options).then(paths => ({ order: manifest.order ?? 0, paths })),
+    ),
+  ])
 
   groups.sort((a, b) => a.order - b.order)
   const packagesNames = groups.flatMap(g => g.paths)
