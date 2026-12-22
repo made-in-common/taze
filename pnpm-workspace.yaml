@@ -5,6 +5,7 @@ minimumReleaseAgeExclude:
   - verkit@0.3.2
   - fast-npm-meta@2.2.0
   - get-npm-meta@0.3.0
+  - pnpm-workspace-yaml@1.10.0
 
 trustPolicy: no-downgrade
 trustPolicyExclude:
@@ -52,7 +53,7 @@ catalogs:
     obug: ^3.0.0
     package-manager-detector: ^1.10.0
     pathe: ^2.0.3
-    pnpm-workspace-yaml: ^1.9.1
+    pnpm-workspace-yaml: ^1.10.0
     restore-cursor: ^5.1.0
     tinyexec: ^1.6.0
     tinyglobby: ^0.2.17

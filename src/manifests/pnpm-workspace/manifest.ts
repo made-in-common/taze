@@ -13,7 +13,7 @@ async function loadPnpmWorkspace(
   shouldUpdate: (name: string) => boolean,
 ): Promise<PnpmWorkspaceMeta[]> {
   const filepath = resolve(options.cwd ?? '', relative)
-  const [rawText, { parsePnpmWorkspaceYaml }] = await Promise.all([
+  const [rawText, { getCatalogEntries, getOverridesRules, isGroupedOverrides, parsePnpmWorkspaceYaml }] = await Promise.all([
     readFile(filepath, 'utf-8'),
     import('pnpm-workspace-yaml'),
   ])
@@ -50,23 +50,28 @@ async function loadPnpmWorkspace(
     } satisfies PnpmWorkspaceMeta
   }
 
-  if (raw?.catalog) {
+  const defaultCatalog = getCatalogEntries(raw?.catalog)
+  if (defaultCatalog) {
     catalogs.push(
-      createPnpmWorkspaceEntry('pnpm-catalog:default', raw.catalog),
+      createPnpmWorkspaceEntry('pnpm-catalog:default', defaultCatalog),
     )
   }
 
   if (raw?.catalogs) {
     for (const key of Object.keys(raw.catalogs)) {
-      catalogs.push(
-        createPnpmWorkspaceEntry(`pnpm-catalog:${key}`, raw.catalogs[key]),
-      )
+      const entries = getCatalogEntries(raw.catalogs[key])
+      if (entries)
+        catalogs.push(createPnpmWorkspaceEntry(`pnpm-catalog:${key}`, entries))
     }
   }
 
-  if (raw?.overrides) {
+  const overrides = getOverridesRules(raw?.overrides)
+  if (overrides) {
+    const path = isGroupedOverrides(raw.overrides)
+      ? 'overrides.rules'
+      : 'overrides'
     catalogs.push(
-      createPnpmWorkspaceEntry('pnpm-workspace:overrides', raw.overrides, true),
+      createPnpmWorkspaceEntry(`pnpm-workspace:${path}`, overrides, true),
     )
   }
 

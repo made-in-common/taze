@@ -1,0 +1,20 @@
+packages:
+  - 'packages/*'
+
+catalog:
+  mode: strict
+  unused: prune
+  entries:
+    # keep in sync with the docs
+    vue: ^3.4.0
+
+catalogs:
+  react18:
+    unused: ignore
+    entries:
+      react: ^18.0.0
+
+overrides:
+  unused: ignore
+  rules:
+    'vite@5>esbuild': ^0.20.0
