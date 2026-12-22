@@ -18,13 +18,15 @@ vi.mock('node:fs/promises', async importActual => ({
 
 // `resolveDependency` fetches package metadata over the network. Mock it so
 // this suite stays deterministic.
-const { fetchPackageMock } = vi.hoisted(() => ({
+const { fetchPackageMock, fetchPackagesBatchMock } = vi.hoisted(() => ({
   fetchPackageMock: vi.fn(),
+  fetchPackagesBatchMock: vi.fn(),
 }))
 
 vi.mock('../src/utils/packument.ts', async importActual => ({
   ...await importActual<typeof import('../src/utils/packument')>(),
   fetchPackage: fetchPackageMock,
+  fetchPackagesBatch: fetchPackagesBatchMock,
 }))
 
 const packageData: Record<string, PackageData> = {
@@ -40,6 +42,10 @@ fetchPackageMock.mockImplementation(async (spec: string) => {
   if (data)
     return data
   throw new Error(`No mock registered for package "${spec}"`)
+})
+
+fetchPackagesBatchMock.mockImplementation(async (specs: string[]) => {
+  return new Map(await Promise.all(specs.map(async spec => [spec, await fetchPackageMock(spec)] as const)))
 })
 
 it('resolves the target package of every pnpm-workspace.yaml overrides key', async () => {

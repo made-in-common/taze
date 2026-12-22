@@ -1,6 +1,5 @@
 import type { PackageData } from '../types'
 import process from 'node:process'
-import { fetch as ofetch } from 'ofetch'
 import { compareVersionReferences, parseVersionReference } from './versionReference'
 
 const NODE_RELEASE_INDEX = 'https://nodejs.org/dist/index.json'
@@ -17,7 +16,7 @@ interface NodeRelease {
  * `latest` tag and a release-date map so `maturityPeriod` and time diffs work.
  */
 export async function fetchNodeReleases(requestTimeout?: number): Promise<PackageData> {
-  const res = await ofetch(NODE_RELEASE_INDEX, {
+  const res = await globalThis.fetch(NODE_RELEASE_INDEX, {
     headers: {
       'accept': 'application/json',
       'user-agent': USER_AGENT,

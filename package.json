@@ -43,7 +43,6 @@
     "@henrygd/queue": "catalog:prod",
     "cac": "catalog:prod",
     "obug": "catalog:prod",
-    "ofetch": "catalog:prod",
     "package-manager-detector": "catalog:prod",
     "pathe": "catalog:prod",
     "pnpm-workspace-yaml": "catalog:prod",

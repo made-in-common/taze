@@ -19,6 +19,7 @@ export {
   isLocalPackage,
   isUrlPackage,
   parseAliasedPackage,
+  prefetchNpmPackages,
   updateTargetVersion,
 } from './npm/registry'
 export { getDiff } from './shared'
@@ -60,18 +61,21 @@ export async function resolveDependencies(
     concurrency = 10,
   } = options
 
-  // resolveDependencies may be called standalone without going through CheckPackages, so we need
-  // to fallback (that respects concurrency option) if it's not in the CheckPackages context.
-  const queue = queueContext.getStore() || newQueue(concurrency)
-
-  return Promise.all(
-    deps.map(raw => queue.add(async () => {
+  const run = () => Promise.all(
+    deps.map(async (raw) => {
       const dep = await resolveDependency(raw, options, filter)
       counter += 1
       progressCallback(raw.name, counter, total)
       return dep
-    })),
+    }),
   )
+
+  // resolveDependencies may be called standalone without going through CheckPackages, so ensure
+  // a concurrency queue is bound for network fetches if not already in a CheckPackages context.
+  if (queueContext.getStore())
+    return run()
+
+  return queueContext.run(newQueue(concurrency), run)
 }
 
 export async function resolvePackage(pkg: PackageMeta, options: CheckOptions, filter?: DependencyFilter, progress?: DependencyResolvedCallback) {

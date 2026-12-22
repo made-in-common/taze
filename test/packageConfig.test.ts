@@ -6,31 +6,35 @@ import { CheckPackages } from '../src'
 import { resolveConfig } from '../src/config'
 import * as packument from '../src/utils/packument'
 
-vi.spyOn(packument, 'fetchPackage').mockImplementation(async (name: string) => {
-  const packages: Record<string, { tags: Record<string, string>, versions: string[] }> = {
-    'express': {
-      tags: { latest: '5.1.0' },
-      versions: ['4.1.0', '4.19.2', '5.1.0'],
-    },
-    'typescript': {
-      tags: { latest: '6.0.3' },
-      versions: ['0.22.6', '6.0.3'],
-    },
-    'vite': {
-      tags: { latest: '6.0.0' },
-      versions: ['2.1.0', '6.0.0'],
-    },
-    'vue': {
-      tags: { latest: '3.5.34' },
-      versions: ['3.4.0', '3.5.34'],
-    },
-    'vue-router': {
-      tags: { latest: '4.6.4' },
-      versions: ['4.0.2', '4.6.4'],
-    },
-  }
+const mockPackages: Record<string, { tags: Record<string, string>, versions: string[] }> = {
+  'express': {
+    tags: { latest: '5.1.0' },
+    versions: ['4.1.0', '4.19.2', '5.1.0'],
+  },
+  'typescript': {
+    tags: { latest: '6.0.3' },
+    versions: ['0.22.6', '6.0.3'],
+  },
+  'vite': {
+    tags: { latest: '6.0.0' },
+    versions: ['2.1.0', '6.0.0'],
+  },
+  'vue': {
+    tags: { latest: '3.5.34' },
+    versions: ['3.4.0', '3.5.34'],
+  },
+  'vue-router': {
+    tags: { latest: '4.6.4' },
+    versions: ['4.0.2', '4.6.4'],
+  },
+}
 
-  return packages[name] ?? { tags: { latest: '1.0.0' }, versions: ['1.0.0'] }
+vi.spyOn(packument, 'fetchPackage').mockImplementation(async (name: string) => {
+  return mockPackages[name] ?? { tags: { latest: '1.0.0' }, versions: ['1.0.0'] }
+})
+
+vi.spyOn(packument, 'fetchPackagesBatch').mockImplementation(async (specs: string[]) => {
+  return new Map(specs.map(name => [name, mockPackages[name] ?? { tags: { latest: '1.0.0' }, versions: ['1.0.0'] }]))
 })
 
 afterAll(() => {

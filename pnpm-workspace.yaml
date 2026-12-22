@@ -50,7 +50,6 @@ catalogs:
     '@henrygd/queue': ^1.2.0
     cac: ^7.0.0
     obug: ^3.0.0
-    ofetch: ^1.5.1
     package-manager-detector: ^1.8.0
     pathe: ^2.0.3
     pnpm-workspace-yaml: ^1.9.1

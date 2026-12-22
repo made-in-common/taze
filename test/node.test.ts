@@ -1,15 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchNodeReleases } from '../src/utils/node'
 
-const { fetchMock } = vi.hoisted(() => ({
-  fetchMock: vi.fn(),
-}))
+const fetchMock = vi.fn()
 
-vi.mock('ofetch', () => ({
-  fetch: fetchMock,
-}))
+beforeEach(() => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(fetchMock as typeof fetch)
+})
 
 afterEach(() => {
+  vi.restoreAllMocks()
   fetchMock.mockReset()
 })
 

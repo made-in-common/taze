@@ -1,8 +1,8 @@
 import type { CheckOptions, DependencyFilter, DependencyResolvedCallback, PackageMeta, RawDep } from '../types'
 import { newQueue } from '@henrygd/queue'
 import { loadPackages, writePackage } from '../manifests'
-import { dumpCache, loadCache, resolvePackage } from '../registries'
-import { queueContext } from '../utils/context'
+import { dumpCache, loadCache, prefetchNpmPackages, resolvePackage } from '../registries'
+import { createResolveRunCache, queueContext, resolveCacheContext } from '../utils/context'
 
 export interface CheckEventCallbacks {
   afterPackagesLoaded?: (pkgs: PackageMeta[]) => void
@@ -38,16 +38,18 @@ export async function CheckPackages(options: CheckOptions, callbacks: CheckEvent
 
   const queue = newQueue(options.concurrency || 10)
 
-  await queueContext.run(queue, () => {
-    // run all CheckSingleProject in parallel
-    // the actual resolveDependencies within CheckSingleProject -> resolvePackage -> resolveDependencies is
-    // actually limited by the queueContext/queue, so it won't overwhelm the npm meta server.
-    return Promise.all(packages.map(async (pkg) => {
-      callbacks.beforePackageStart?.(pkg)
-      await CheckSingleProject(pkg, options, filter, { ...callbacks, onDependencyResolved })
-      callbacks.afterPackageEnd?.(pkg)
+  await resolveCacheContext.run(createResolveRunCache(), () =>
+    queueContext.run(queue, async () => {
+      // Prefetch unique uncached default-registry npm packages in batches before
+      // starting per-package resolution so every workspace dep awaits the shared batch.
+      await prefetchNpmPackages(packages, options, filter)
+
+      return Promise.all(packages.map(async (pkg) => {
+        callbacks.beforePackageStart?.(pkg)
+        await CheckSingleProject(pkg, options, filter, { ...callbacks, onDependencyResolved })
+        callbacks.afterPackageEnd?.(pkg)
+      }))
     }))
-  })
 
   callbacks.afterPackagesEnd?.(packages)
 

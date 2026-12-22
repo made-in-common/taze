@@ -3,6 +3,7 @@ import { existsSync, promises as fs, lstatSync } from 'node:fs'
 import os from 'node:os'
 import { createDebug } from 'obug'
 import { resolve } from 'pathe'
+import { queueContext } from '../utils/context'
 
 const debug = {
   cache: createDebug('taze:cache'),
@@ -49,9 +50,10 @@ export async function getCachedData(cacheName: string, fetcher: () => Promise<Pa
     return inflight
   }
 
+  const queue = queueContext.getStore()
   const request = (async () => {
     debug.resolve(`resolving ${cacheName}`)
-    const data = await fetcher()
+    const data = await (queue ? queue.add(fetcher) : fetcher())
     if (!data.error) {
       cache[cacheName] = { data, cacheTime: now() }
       markCacheChanged()
