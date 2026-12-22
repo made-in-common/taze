@@ -35,9 +35,14 @@ export interface OverrideKey {
  * - `top@>=1>leaf:peer` → `{ name: 'leaf', dependencyType: 'peer' }`
  * - `vue@^2:optional` → `{ name: 'vue', dependencyType: 'optional' }`
  *
+ * npm's nested `.` key overrides its parent package, so with `parents` it
+ * resolves to the last parent's key.
+ *
  * @see https://pnpm.io/settings/dependency-resolution#override-key-syntax
  */
-export function parseOverrideKey(input: string): OverrideKey {
+export function parseOverrideKey(input: string, parents?: string[]): OverrideKey {
+  if (input === '.' && parents?.length)
+    input = parents.at(-1)!
   // pnpm trims the parent and the target separately, so a space after `>` is
   // not part of the package name.
   const target = input.trim().split(overridesTargetSeparator).pop()!.trim()

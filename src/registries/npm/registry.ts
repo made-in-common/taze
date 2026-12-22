@@ -254,9 +254,9 @@ export async function prefetchNpmPackages(
   }
 }
 
-function getOverrideKey(dep: Pick<RawDep, 'name' | 'source' | 'overrideKey'>): OverrideKey | undefined {
+function getOverrideKey(dep: Pick<RawDep, 'name' | 'source' | 'overrideKey' | 'parents'>): OverrideKey | undefined {
   return dep.overrideKey || isOverridesSource(dep.source)
-    ? parseOverrideKey(dep.name)
+    ? parseOverrideKey(dep.name, dep.parents)
     : undefined
 }
 

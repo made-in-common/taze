@@ -401,6 +401,17 @@ it('resolveDependency', async () => {
   expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('foo@1>typescript:prod', '^4.0.0'), options, filter)).update)
   expect(true).toBe((await resolveDependency(makePkgForPnpmOverrides('foo@1>bar:prod', 'npm:typescript@^4.0.0'), options, filter)).update)
 
+  // npm's nested `.` key overrides its parent package
+  const selfOverride = await resolveDependency({
+    name: '.',
+    currentVersion: '^4.0.0',
+    parents: ['typescript'],
+    source: 'overrides',
+    update: true,
+  }, options, filter)
+  expect(selfOverride.resolveError).toBeUndefined()
+  expect([selfOverride.name, selfOverride.update, selfOverride.targetVersion]).toStrictEqual(['.', true, '^6.0.0'])
+
   // `:peer` overrides replace a compatibility range, so raising the floor can
   // only narrow it. They are skipped unless `--peer` asks for them.
   const peerOverride = await resolveDependency(makePkgForPnpmOverrides('typescript:peer', '^4.0.0'), options, filter)

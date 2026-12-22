@@ -20,6 +20,14 @@ it('parses nested overrides keys', () => {
   expect(parseOverrideKey('top@>=1>leaf:peer').name).toBe('leaf')
 })
 
+// npm's nested `.` key overrides the package of the object it sits in.
+it('resolves a nested `.` key to its parent', () => {
+  expect(parseOverrideKey('.', ['vite']).name).toBe('vite')
+  expect(parseOverrideKey('.', ['vitest', '@vitest/browser']).name).toBe('@vitest/browser')
+  expect(parseOverrideKey('.', ['vite@7']).name).toBe('vite')
+  expect(parseOverrideKey('esbuild', ['vite']).name).toBe('esbuild')
+})
+
 // A key's version specifier limits which parents the override applies to. It is
 // not the package to look up, and the registry would filter candidate versions
 // by it (`vue@^2` only returns 2.x).

@@ -1,4 +1,5 @@
 import type { CheckOptions, PackageMeta, ResolvedDepChange } from '../src/types'
+import { stripVTControlCharacters } from 'node:util'
 import c from 'ansis'
 import { describe, expect, it } from 'vitest'
 import { renderChanges } from '../src/commands/check/render'
@@ -99,6 +100,32 @@ describe('catalog display name consistency', () => {
     const headerLine = lines[0]
 
     expect(headerLine).toContain(c.cyan('@my/package'))
+  })
+
+  it('should show the parents of nested overrides', () => {
+    const nested = (parent: string) => ({
+      ...makeChange('esbuild', 'overrides'),
+      parents: [parent],
+    })
+    const pkg = makePkg('@my/package', [
+      nested('vite'),
+      nested('vitest'),
+      {
+        ...makeChange('esbuild', 'overrides'),
+        parents: [],
+      },
+    ])
+    const interactive = {
+      isSelected: () => false,
+      isChecked: () => true,
+    }
+    for (const { lines } of [
+      renderChanges(pkg, options),
+      renderChanges(pkg, options, interactive),
+    ]) {
+      const names = lines.map(line => stripVTControlCharacters(line).trim().split(/\s{2,}/)[0].replace(/^\W+/, ''))
+      expect(names).toEqual(expect.arrayContaining(['vite > esbuild', 'vitest > esbuild', 'esbuild']))
+    }
   })
 
   it('should use filepath fallback for unnamed packages', () => {

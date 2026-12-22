@@ -46,6 +46,9 @@ function renderChange(
   let name = change.name
   if (change.aliasName)
     name = c.dim`${change.aliasName} ← ` + change.name
+  // Nested overrides can repeat a name under different parents.
+  if (change.parents?.length)
+    name = c.dim`${change.parents.join(' > ')} > ` + name
 
   return [
     `${pre} ${update

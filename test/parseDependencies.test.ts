@@ -1,5 +1,6 @@
+import type { ResolvedDepChange } from '../src/types'
 import { describe, expect, it } from 'vitest'
-import { parseDependencies } from '../src/manifests/dependencies'
+import { dumpDependencies, parseDependencies } from '../src/manifests/dependencies'
 import { isLocalPackage, isUrlPackage } from '../src/registries'
 
 describe('parseDependencies', () => {
@@ -300,6 +301,41 @@ describe('parseDependencies', () => {
         },
       ]
     `)
+  })
+
+  it('keeps `overrides` entries that share a key under different parents', () => {
+    const overrides = {
+      vite: {
+        '.': '^7.0.0',
+        'esbuild': '^0.25.0',
+      },
+      vitest: {
+        '.': '^3.0.0',
+        'vite': '^7.0.0',
+      },
+      esbuild: '^0.25.0',
+    }
+    const result = parseDependencies({ overrides }, 'overrides', () => true)
+    expect(result.map(dep => [...dep.parents!, dep.name].join(' > '))).toEqual([
+      'vite > .',
+      'vite > esbuild',
+      'vitest > .',
+      'vitest > vite',
+      'esbuild',
+    ])
+
+    const unchanged = result.map(dep => ({ ...dep, update: false }) as ResolvedDepChange)
+    expect(dumpDependencies(unchanged, 'overrides')).toEqual(overrides)
+  })
+
+  it('filters a nested `.` override by its parent package', () => {
+    const overrides = {
+      vite: { '.': '^7.0.0' },
+    }
+    const result = parseDependencies({ overrides }, 'overrides', name => name !== 'vite')
+    expect(result.map(dep => [dep.name, dep.update])).toEqual([
+      ['.', false],
+    ])
   })
 
   it('parse package `peerDependencies`', () => {

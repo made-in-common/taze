@@ -1,22 +1,21 @@
 import type { DepType, PackageType, RawDep, ResolvedDepChange } from '../types'
 import { isOverridesSource, parseOverrideKey } from '../utils/package'
 
-interface FlattenPkgData { [key: string]: { version: string, parents: string[] } }
+interface FlattenPkgEntry { name: string, version: string, parents: string[] }
 
-function flatten(obj: any, parents: string[] = []): FlattenPkgData {
+// A list, not a map keyed by name: nested `overrides` can repeat a name (or
+// `.`) under different parents.
+function flatten(obj: any, parents: string[] = []): FlattenPkgEntry[] {
   if (!obj)
     return obj
 
-  let flattenData: FlattenPkgData = {}
+  const flattenData: FlattenPkgEntry[] = []
   for (const [key, value] of Object.entries(obj)) {
-    if (typeof value === 'object') {
-      flattenData = {
-        ...flattenData,
-        ...flatten(value, [...parents, key]),
-      }
+    if (value && typeof value === 'object') {
+      flattenData.push(...flatten(value, [...parents, key]))
     }
     else if (typeof value === 'string') {
-      flattenData[key] = { version: value, parents }
+      flattenData.push({ name: key, version: value, parents })
     }
   }
   return flattenData
@@ -38,8 +37,8 @@ export function parseDependencies(
   type: DepType,
   shouldUpdate: (name: string) => boolean,
 ): RawDep[] {
-  return Object.entries(getByPath(pkg, type) || {})
-    .map(([name, { version, parents }]) => parseDependency({
+  return (getByPath(pkg, type) || [])
+    .map(({ name, version, parents }) => parseDependency({
       name,
       version,
       type,
@@ -77,7 +76,7 @@ export function parseDependency({
   // Overrides keys are not package names. `update` is decided by the include /
   // exclude filters, so it has to see the package the key points at.
   const packageName = overrideKey || isOverridesSource(type)
-    ? parseOverrideKey(name).name
+    ? parseOverrideKey(name, parents).name
     : name
   const dep: RawDep = {
     name,
