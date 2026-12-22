@@ -130,7 +130,9 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
       // only consider prerelease candidates if either the currently installed
       // version or the registry's `latest` tag is itself on a prerelease track
       const allowPrerelease = currentIsPrerelease || latestIsPrerelease
-      const parsedLatest = latest ? tryParse(latest) : null
+      const parsedLatest = latest
+        ? tryParse(latest)
+        : null
 
       // Equivalent to `candidates.at(-1)`: scan from the end and stop on the first match.
       for (let i = versions.length - 1; i >= 0; i--) {
@@ -151,7 +153,9 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
     version = versions.at(-1)!
   }
   else if (mode === 'next') {
-    version = tags.next && versions.includes(tags.next) ? tags.next : versions.at(-1) ?? null
+    version = tags.next && versions.includes(tags.next)
+      ? tags.next
+      : versions.at(-1) ?? null
   }
   else if (mode === 'stable') {
     const rangeText = changeVersionRange(current, 'default')
@@ -191,7 +195,9 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
     // publish would win over the real newest beta. See #256.
     if (!maxVersion) {
       const min = findMinimumForRange(current)
-      const channel = min && isPrerelease(min) ? getPrereleaseChannel(normalize(min)!) : undefined
+      const channel = min && isPrerelease(min)
+        ? getPrereleaseChannel(normalize(min)!)
+        : undefined
       const channelTag = channel ? tags[channel] : undefined
       if (channelTag && satisfies(channelTag, range))
         maxVersion = channelTag
@@ -201,7 +207,9 @@ export function getMaxSatisfying(versions: string[], current: string, mode: Rang
       return maxVersion
 
     const allowPrerelease = rangeAllowsPrerelease(range)
-    const parsedMax = maxVersion ? tryParse(maxVersion) : null
+    const parsedMax = maxVersion
+      ? tryParse(maxVersion)
+      : null
     let bestParsed: SemVer | null = null
 
     for (let i = 0; i < versions.length; i++) {

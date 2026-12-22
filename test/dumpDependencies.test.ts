@@ -16,7 +16,9 @@ describe('dumpDependencies', () => {
   }
 
   it('dump `dependencies` type', () => {
-    const dump = dumpDependencies([makeDepChange('dependencies')], 'dependencies')
+    const dump = dumpDependencies([
+      makeDepChange('dependencies'),
+    ], 'dependencies')
     expect(dump).toMatchInlineSnapshot(`
       {
         "@types/semver": "^7.3.12",
@@ -24,7 +26,9 @@ describe('dumpDependencies', () => {
     `)
   })
   it('dump `devDependencies` type', () => {
-    const dump = dumpDependencies([makeDepChange('devDependencies')], 'devDependencies')
+    const dump = dumpDependencies([
+      makeDepChange('devDependencies'),
+    ], 'devDependencies')
     expect(dump).toMatchInlineSnapshot(`
       {
         "@types/semver": "^7.3.12",
@@ -32,7 +36,9 @@ describe('dumpDependencies', () => {
     `)
   })
   it('dump `pnpm.overrides` type', () => {
-    const dump = dumpDependencies([makeDepChange('pnpm.overrides')], 'pnpm.overrides')
+    const dump = dumpDependencies([
+      makeDepChange('pnpm.overrides'),
+    ], 'pnpm.overrides')
     expect(dump).toMatchInlineSnapshot(`
       {
         "@types/semver": "^7.3.12",

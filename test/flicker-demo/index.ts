@@ -12,8 +12,13 @@ const COUNT = Number(process.argv[2]) || 50
 
 function mockPkgData(current: string, target: string): PackageData {
   return {
-    tags: { latest: target.replace(/^[~^]/, '') },
-    versions: [current.replace(/^[~^]/, ''), target.replace(/^[~^]/, '')],
+    tags: {
+      latest: target.replace(/^[~^]/, ''),
+    },
+    versions: [
+      current.replace(/^[~^]/, ''),
+      target.replace(/^[~^]/, ''),
+    ],
     time: {
       [current.replace(/^[~^]/, '')]: new Date(Date.now() - 90 * 86400000).toISOString(),
       [target.replace(/^[~^]/, '')]: new Date(Date.now() - 3 * 86400000).toISOString(),
@@ -52,7 +57,9 @@ function generatePkgMeta(n: number): PackageJsonMeta {
   }
 }
 
-const pkgs = [generatePkgMeta(COUNT)]
+const pkgs = [
+  generatePkgMeta(COUNT),
+]
 
 promptInteractive(pkgs, {
   mode: 'minor',

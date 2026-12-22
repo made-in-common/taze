@@ -24,14 +24,22 @@ export async function check(options: CheckOptions) {
   const { packages } = await CheckPackages(options, {
     afterPackagesLoaded(pkgs) {
       packagesBar = (options.recursive && pkgs.length)
-        ? bars?.create(pkgs.length, 0, { type: c.cyan('pkg'), name: c.cyan(pkgs[0].name) })
+        ? bars?.create(pkgs.length, 0, {
+            type: c.cyan('pkg'),
+            name: c.cyan(pkgs[0].name),
+          })
         : undefined
 
       const totalDeps = pkgs.reduce((acc, pkg) => acc + pkg.deps.length, 0)
-      depBar?.start(totalDeps, 0, { type: c.green('dep'), name: '' })
+      depBar?.start(totalDeps, 0, {
+        type: c.green('dep'),
+        name: '',
+      })
     },
     beforePackageStart(pkg) {
-      packagesBar?.increment(0, { name: c.cyan(pkg.name) })
+      packagesBar?.increment(0, {
+        name: c.cyan(pkg.name),
+      })
     },
 
     beforePackageWrite() {
@@ -167,7 +175,9 @@ export async function check(options: CheckOptions) {
     const cwd = options.cwd || undefined
     let packageManager: Agent | undefined
     const needsNi = options.install || options.update || (!options.interactive && hasPackageManagerChanges)
-    const ni = needsNi ? await import('@antfu/ni') : undefined
+    const ni = needsNi
+      ? await import('@antfu/ni')
+      : undefined
 
     if (!options.install && !options.update && !options.interactive && hasPackageManagerChanges) {
       packageManager = await ni!.detect({ cwd })

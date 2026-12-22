@@ -18,7 +18,9 @@ export function mergeMode(
   return (configMode
     ? (configMode === optionMode
         ? optionMode
-        : optionMode === 'default' ? configMode : 'ignore')
+        : optionMode === 'default'
+          ? configMode
+          : 'ignore')
     : optionMode) as RangeMode | 'ignore' | undefined
 }
 

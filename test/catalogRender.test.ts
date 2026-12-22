@@ -35,7 +35,9 @@ describe('catalog display name consistency', () => {
   const options: CheckOptions = { all: false }
 
   it('should style pnpm-catalog: with dim prefix and yellow name', () => {
-    const pkg = makePkg('pnpm-catalog:default', [makeChange('react', 'pnpm-workspace')])
+    const pkg = makePkg('pnpm-catalog:default', [
+      makeChange('react', 'pnpm-workspace'),
+    ])
     const { lines } = renderChanges(pkg, options)
     const headerLine = lines[0]
 
@@ -47,7 +49,9 @@ describe('catalog display name consistency', () => {
   })
 
   it('should style bun-catalog: with dim prefix and yellow name', () => {
-    const pkg = makePkg('bun-catalog:default', [makeChange('react', 'bun-workspace')])
+    const pkg = makePkg('bun-catalog:default', [
+      makeChange('react', 'bun-workspace'),
+    ])
     const { lines } = renderChanges(pkg, options)
     const headerLine = lines[0]
 
@@ -59,7 +63,9 @@ describe('catalog display name consistency', () => {
   })
 
   it('should style yarn-catalog: with dim prefix and yellow name', () => {
-    const pkg = makePkg('yarn-catalog:default', [makeChange('react', 'yarn-workspace')])
+    const pkg = makePkg('yarn-catalog:default', [
+      makeChange('react', 'yarn-workspace'),
+    ])
     const { lines } = renderChanges(pkg, options)
     const headerLine = lines[0]
 
@@ -74,7 +80,9 @@ describe('catalog display name consistency', () => {
     for (const prefix of ['pnpm-catalog:', 'bun-catalog:', 'yarn-catalog:']) {
       const catalogName = 'react18'
       const source = prefix.replace('-catalog:', '-workspace')
-      const pkg = makePkg(`${prefix}${catalogName}`, [makeChange('react', source)])
+      const pkg = makePkg(`${prefix}${catalogName}`, [
+        makeChange('react', source),
+      ])
       const { lines } = renderChanges(pkg, options)
       const headerLine = lines[0]
 
@@ -84,7 +92,9 @@ describe('catalog display name consistency', () => {
   })
 
   it('should use cyan for regular package names', () => {
-    const pkg = makePkg('@my/package', [makeChange('react', 'dependencies')])
+    const pkg = makePkg('@my/package', [
+      makeChange('react', 'dependencies'),
+    ])
     const { lines } = renderChanges(pkg, options)
     const headerLine = lines[0]
 
@@ -92,7 +102,9 @@ describe('catalog display name consistency', () => {
   })
 
   it('should use filepath fallback for unnamed packages', () => {
-    const pkg = makePkg('', [makeChange('react', 'dependencies')])
+    const pkg = makePkg('', [
+      makeChange('react', 'dependencies'),
+    ])
     pkg.name = undefined as any
     const { lines } = renderChanges(pkg, options)
     const headerLine = lines[0]

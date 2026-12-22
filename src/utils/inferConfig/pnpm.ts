@@ -30,10 +30,12 @@ export async function inferFromPnpm(cwd: string): Promise<PnpmInferred> {
   const yaml = await readYamlTop(filepath)
 
   const maturityPeriodExclude = readStringList(yaml?.minimumReleaseAgeExclude)
-  const updateIgnores = [...new Set([
-    ...readStringList(yaml?.update?.ignoreDeps),
-    ...readStringList(yaml?.updateConfig?.ignoreDependencies),
-  ])]
+  const updateIgnores = [
+    ...new Set([
+      ...readStringList(yaml?.update?.ignoreDeps),
+      ...readStringList(yaml?.updateConfig?.ignoreDependencies),
+    ]),
+  ]
   if (updateIgnores.length > 0)
     debug(`pnpm update ignores from ${filepath}: ${JSON.stringify(updateIgnores)}`)
 
@@ -41,7 +43,12 @@ export async function inferFromPnpm(cwd: string): Promise<PnpmInferred> {
     if (yaml.minimumReleaseAge > 0) {
       const days = yaml.minimumReleaseAge / 1440
       debug(`maturityPeriod=${days}d from ${filepath} (minimumReleaseAge=${yaml.minimumReleaseAge}m)`)
-      return { maturitySet: true, maturityPeriod: days, maturityPeriodExclude, updateIgnores }
+      return {
+        maturitySet: true,
+        maturityPeriod: days,
+        maturityPeriodExclude,
+        updateIgnores,
+      }
     }
     debug(`maturityPeriod disabled from ${filepath} (minimumReleaseAge=${yaml.minimumReleaseAge}m)`)
     return { maturitySet: true, maturityPeriodExclude, updateIgnores }

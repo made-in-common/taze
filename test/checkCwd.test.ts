@@ -55,7 +55,9 @@ describe('check command cwd forwarding', () => {
     vi.clearAllMocks()
     vi.spyOn(console, 'log').mockImplementation(() => {})
     checkPackagesMock.mockResolvedValue({
-      packages: [createUpdatedPackage()],
+      packages: [
+        createUpdatedPackage(),
+      ],
     })
     writePackageMock.mockResolvedValue(undefined)
     detectMock.mockResolvedValue('pnpm')

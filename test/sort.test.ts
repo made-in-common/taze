@@ -58,7 +58,12 @@ describe('sort resolvedDepChanges', () => {
     provenanceDowngraded: false,
   }
 
-  const input = Object.freeze([pkgTypescript, pkgSemver, pkgYargs, pkgUnbuild])
+  const input = Object.freeze([
+    pkgTypescript,
+    pkgSemver,
+    pkgYargs,
+    pkgUnbuild,
+  ])
   const getOrderChange = (sorted: ResolvedDepChange[]) => input.map(i => sorted.indexOf(i))
 
   describe('sorts by time', () => {

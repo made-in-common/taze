@@ -17,7 +17,9 @@ async function writeYAML(filepath: string, data: DocumentType | Record<string, u
     import('yaml'),
   ])
 
-  const indent = (type === 'tab' ? 2 : amount) ?? 2
+  const indent = (type === 'tab'
+    ? 2
+    : amount) ?? 2
 
   const yamlContent = stringifyYaml(data, {
     indent,
@@ -76,7 +78,9 @@ async function loadGitHubActionsFiles(options: CommonOptions): Promise<string[]>
     expandDirectories: false,
   })
 
-  return [...new Set(files)].sort((a, b) => a.localeCompare(b))
+  return [
+    ...new Set(files),
+  ].sort((a, b) => a.localeCompare(b))
 }
 
 async function loadGitHubAction(
@@ -163,7 +167,9 @@ async function writeGitHubAction(
     if (!node)
       continue
 
-    const effectiveStyle = configuredStyle === 'auto' ? dep.githubAction.style : configuredStyle
+    const effectiveStyle = configuredStyle === 'auto'
+      ? dep.githubAction.style
+      : configuredStyle
 
     if (effectiveStyle === 'sha') {
       if (!targetSha)

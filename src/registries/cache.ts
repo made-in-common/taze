@@ -53,9 +53,14 @@ export async function getCachedData(cacheName: string, fetcher: () => Promise<Pa
   const queue = queueContext.getStore()
   const request = (async () => {
     debug.resolve(`resolving ${cacheName}`)
-    const data = await (queue ? queue.add(fetcher) : fetcher())
+    const data = await (queue
+      ? queue.add(fetcher)
+      : fetcher())
     if (!data.error) {
-      cache[cacheName] = { data, cacheTime: now() }
+      cache[cacheName] = {
+        data,
+        cacheTime: now(),
+      }
       markCacheChanged()
     }
     return data

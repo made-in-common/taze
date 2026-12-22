@@ -109,7 +109,11 @@ export function parseVersionTag(tag: string): ParsedTag | null {
   if (!match)
     return null
 
-  const segments = match[3] != null ? 3 : match[2] != null ? 2 : 1
+  const segments = match[3] != null
+    ? 3
+    : match[2] != null
+      ? 2
+      : 1
   return {
     raw: tag,
     major: Number(match[1]),
@@ -128,8 +132,11 @@ function compareParsed(a: ParsedTag, b: ParsedTag): number {
   if (a.patch !== b.patch)
     return a.patch - b.patch
   // stable releases sort after their prereleases
-  if (a.prerelease !== b.prerelease)
-    return a.prerelease ? -1 : 1
+  if (a.prerelease !== b.prerelease) {
+    return a.prerelease
+      ? -1
+      : 1
+  }
   if (a.prerelease) {
     const pa = coerce(a.raw, { includePrerelease: true })
     const pb = coerce(b.raw, { includePrerelease: true })
@@ -168,17 +175,31 @@ export function parseUses(uses: string, comment?: string | null): ParsedUses | n
     return null
 
   const repo = `${segments[0]}/${segments[1]}`
-  const subpath = segments.length > 2 ? `/${segments.slice(2).join('/')}` : ''
+  const subpath = segments.length > 2
+    ? `/${segments.slice(2).join('/')}`
+    : ''
 
   if (SHA_RE.test(ref)) {
     const tag = extractVersionFromComment(comment)
     if (!tag)
       return null
-    return { repo, subpath, tag, style: 'sha', sha: ref }
+    return {
+      repo,
+      subpath,
+      tag,
+      style: 'sha',
+      sha: ref,
+    }
   }
 
-  if (parseVersionTag(ref))
-    return { repo, subpath, tag: ref, style: 'tag' }
+  if (parseVersionTag(ref)) {
+    return {
+      repo,
+      subpath,
+      tag: ref,
+      style: 'tag',
+    }
+  }
 
   // branch refs and non-`v` tags are intentionally skipped
   return null
@@ -269,7 +290,9 @@ export function selectTarget(
     : current.segments === 2
       ? `v${best.major}.${best.minor}`
       : undefined
-  const tag = desired && known.has(desired) ? desired : best.raw
+  const tag = desired && known.has(desired)
+    ? desired
+    : best.raw
   return { tag, resolvedTag: best.raw }
 }
 
@@ -284,7 +307,9 @@ export async function fetchActionTags(repo: string, requestTimeout?: number): Pr
       debug(`fetching ${url}`)
       const res = await globalThis.fetch(url, {
         headers,
-        signal: requestTimeout ? AbortSignal.timeout(requestTimeout) : undefined,
+        signal: requestTimeout
+          ? AbortSignal.timeout(requestTimeout)
+          : undefined,
       })
 
       if (!res.ok) {
@@ -328,7 +353,9 @@ export async function fetchCommitDate(repo: string, sha: string, requestTimeout?
     const url = `${GITHUB_API}/repos/${repo}/commits/${sha}`
     const res = await globalThis.fetch(url, {
       headers: await githubHeaders(),
-      signal: requestTimeout ? AbortSignal.timeout(requestTimeout) : undefined,
+      signal: requestTimeout
+        ? AbortSignal.timeout(requestTimeout)
+        : undefined,
     })
     if (!res.ok)
       return undefined

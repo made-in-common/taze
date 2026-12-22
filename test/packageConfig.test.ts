@@ -30,11 +30,17 @@ const mockPackages: Record<string, { tags: Record<string, string>, versions: str
 }
 
 vi.spyOn(packument, 'fetchPackage').mockImplementation(async (name: string) => {
-  return mockPackages[name] ?? { tags: { latest: '1.0.0' }, versions: ['1.0.0'] }
+  return mockPackages[name] ?? {
+    tags: { latest: '1.0.0' },
+    versions: ['1.0.0'],
+  }
 })
 
 vi.spyOn(packument, 'fetchPackagesBatch').mockImplementation(async (specs: string[]) => {
-  return new Map(specs.map(name => [name, mockPackages[name] ?? { tags: { latest: '1.0.0' }, versions: ['1.0.0'] }]))
+  return new Map(specs.map(name => [name, mockPackages[name] ?? {
+    tags: { latest: '1.0.0' },
+    versions: ['1.0.0'],
+  }]))
 })
 
 afterAll(() => {

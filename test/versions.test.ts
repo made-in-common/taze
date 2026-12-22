@@ -297,7 +297,12 @@ it('getMaxSatisfying fast paths preserve prerelease, build metadata, and filtere
   expect(getMaxSatisfying(['1.0.0', '1.2.0-beta.1', '1.2.0+build-1'], '^1.0.0', 'default', { latest: '2.0.0' })).toBe('1.2.0+build-1')
 
   // Backward scan in `latest` mode when `tags.latest` was filtered out (e.g. maturity/exclude)
-  expect(getMaxSatisfying(['1.0.0', '1.1.0', '1.2.0-beta.1', '2.0.0'], '^1.0.0', 'latest', { latest: '1.5.0' })).toBe('1.1.0')
+  expect(getMaxSatisfying([
+    '1.0.0',
+    '1.1.0',
+    '1.2.0-beta.1',
+    '2.0.0',
+  ], '^1.0.0', 'latest', { latest: '1.5.0' })).toBe('1.1.0')
   expect(getMaxSatisfying(['1.0.0', '1.2.0-beta.1', '1.3.0-beta.2'], '^1.2.0-beta.1', 'latest', { latest: '1.5.0' })).toBe('1.3.0-beta.2')
 })
 

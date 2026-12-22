@@ -12,7 +12,9 @@ async function runInFixture(files: Record<string, string>, args: string[] = []) 
   try {
     for (const [name, content] of Object.entries(files))
       fs.writeFileSync(path.join(tmp, name), content)
-    return await exec(process.execPath, [binPath, ...args], { nodeOptions: { cwd: tmp } })
+    return await exec(process.execPath, [binPath, ...args], {
+      nodeOptions: { cwd: tmp },
+    })
   }
   finally {
     fs.rmSync(tmp, { recursive: true, force: true })

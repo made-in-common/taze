@@ -22,7 +22,19 @@ vi.mock('../src/utils/packument.ts', async importActual => ({
 // qualifying target version to resolve to.
 const typescriptPackageData: PackageData = {
   tags: { latest: '6.0.0' },
-  versions: ['3.9.0', '4.0.0', '4.0.1', '4.0.5', '4.1.0', '4.5.0', '4.9.5', '5.0.0', '5.5.0', '5.9.5', '6.0.0'],
+  versions: [
+    '3.9.0',
+    '4.0.0',
+    '4.0.1',
+    '4.0.5',
+    '4.1.0',
+    '4.5.0',
+    '4.9.5',
+    '5.0.0',
+    '5.5.0',
+    '5.9.5',
+    '6.0.0',
+  ],
 }
 
 // Mirrors the real `@test-zone/provenance` package on npm: `0.0.1` was
@@ -151,7 +163,12 @@ function makeResolvedDepWithMaturePrereleaseFallback(): ResolvedDepChange {
         latest: '1.3.0',
         next: '1.3.0-rc.2',
       },
-      versions: ['1.2.5', '1.3.0-rc.1', '1.3.0-rc.2', '1.3.0'],
+      versions: [
+        '1.2.5',
+        '1.3.0-rc.1',
+        '1.3.0-rc.2',
+        '1.3.0',
+      ],
       time: {
         '1.2.5': twoDaysAgo.toISOString(),
         '1.3.0-rc.1': twoDaysAgo.toISOString(),
@@ -178,7 +195,12 @@ function makeResolvedDepOnPrereleaseTrack(): ResolvedDepChange {
       tags: {
         latest: '2.0.0',
       },
-      versions: ['2.0.0-rc.1', '2.0.0-rc.2', '2.0.0-rc.3', '2.0.0'],
+      versions: [
+        '2.0.0-rc.1',
+        '2.0.0-rc.2',
+        '2.0.0-rc.3',
+        '2.0.0',
+      ],
       time: {
         '2.0.0-rc.1': twoDaysAgo.toISOString(),
         '2.0.0-rc.2': twoDaysAgo.toISOString(),

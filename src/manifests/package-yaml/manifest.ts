@@ -33,7 +33,9 @@ async function writeYAML(filepath: string, data: DocumentType | Record<string, u
     import('yaml'),
   ])
 
-  const indent = (type === 'tab' ? 2 : amount) ?? 2
+  const indent = (type === 'tab'
+    ? 2
+    : amount) ?? 2
 
   const yamlContent = stringifyYaml(data, {
     indent,
@@ -58,7 +60,12 @@ async function loadPackageYAML(
       return undefined
     const [name, version] = packageManager.split('@')
     // `+` sign can be used to pin the hash of the package manager, we remove it to be semver compatible.
-    return parseDependency({ name, version: `^${version.split('+')[0]}`, type: 'packageManager', shouldUpdate })
+    return parseDependency({
+      name,
+      version: `^${version.split('+')[0]}`,
+      type: 'packageManager',
+      shouldUpdate,
+    })
   })
 
   return [
@@ -93,7 +100,10 @@ export async function writePackageYAML(
     has: key => !!getByPath(doc.toJS(), key),
     set: (key, values) => {
       Object.entries(values).forEach(([lastKey, value]) =>
-        doc.setIn([...key.split('.'), lastKey], value))
+        doc.setIn([
+          ...key.split('.'),
+          lastKey,
+        ], value))
     },
     setPackageManager: () => {
       const [value] = Object.entries(dumpDependencies(pkg.resolved, 'packageManager'))

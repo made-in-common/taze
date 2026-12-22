@@ -64,7 +64,10 @@ async function withRequestTimeout<T>(name: string, timeout: number, run: (signal
   })
 
   try {
-    return await Promise.race([run(controller.signal), timeoutPromise])
+    return await Promise.race([
+      run(controller.signal),
+      timeoutPromise,
+    ])
   }
   finally {
     if (timeoutId)
@@ -76,7 +79,9 @@ async function withRequestTimeout<T>(name: string, timeout: number, run: (signal
 
 function normalizeRetry(retry: number | false | RetryOptions) {
   // an object without an explicit count should still retry 4 times by default
-  return typeof retry === 'object' ? { retries: DEFAULT_RETRIES, ...retry } : retry
+  return typeof retry === 'object'
+    ? { retries: DEFAULT_RETRIES, ...retry }
+    : retry
 }
 
 async function getCachedNpmConfig(cwd: string): Promise<NpmConfig | undefined> {
@@ -113,7 +118,9 @@ export async function resolveDefaultRegistrySpecs(specs: string[], cwd?: string)
       return result
 
     for (const spec of specs) {
-      const scope = spec.startsWith('@') ? spec.slice(0, spec.indexOf('/')) : undefined
+      const scope = spec.startsWith('@')
+        ? spec.slice(0, spec.indexOf('/'))
+        : undefined
       const registry = (scope && config.scopeRegistries[scope]) || config.registry
       if (registry === defaultRegistry)
         result.add(spec)
@@ -242,7 +249,9 @@ function toPackageData(data: PackageVersionsInfoWithMetadata, includeIntegrity =
   const deprecated: Record<string, string | boolean> = {}
   const nodeSemver: Record<string, string> = {}
   const provenance: Record<string, boolean | 'trustedPublisher'> = {}
-  const integrity: Record<string, string> | undefined = includeIntegrity ? {} : undefined
+  const integrity: Record<string, string> | undefined = includeIntegrity
+    ? {}
+    : undefined
   const time: Record<string, string> = {}
   let hasDeprecated = false
 
@@ -273,6 +282,8 @@ function toPackageData(data: PackageVersionsInfoWithMetadata, includeIntegrity =
     nodeSemver,
     provenance,
     deprecated: hasDeprecated ? deprecated : undefined,
-    ...(integrity ? { integrity } : {}),
+    ...(integrity
+      ? { integrity }
+      : {}),
   }
 }

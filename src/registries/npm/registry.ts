@@ -43,7 +43,10 @@ function toFetchErrorData(error: any): PackageData {
 
 function storeCachedData(cacheName: string, data: PackageData) {
   if (!data.error) {
-    cache[cacheName] = { data, cacheTime: now() }
+    cache[cacheName] = {
+      data,
+      cacheTime: now(),
+    }
     markCacheChanged()
   }
 }
@@ -92,7 +95,9 @@ export async function getPackageData(
   const request = (async () => {
     try {
       debug.resolve(`resolving ${cacheName}`)
-      const data = await (queue ? queue.add(runFetch) : runFetch())
+      const data = await (queue
+        ? queue.add(runFetch)
+        : runFetch())
 
       if (data) {
         storeCachedData(cacheName, data)
@@ -198,7 +203,9 @@ export async function prefetchNpmPackages(
           fastNpmMetaApiEndpoint: options.fastNpmMetaApiEndpoint,
           includeIntegrity: integritySpecs,
         })
-        const batchResults = await (queue ? queue.add(execBatch) : execBatch())
+        const batchResults = await (queue
+          ? queue.add(execBatch)
+          : execBatch())
 
         for (const name of chunk) {
           const cacheName = getNpmCacheName(name, 'npm', options.fastNpmMetaApiEndpoint)
@@ -220,7 +227,9 @@ export async function prefetchNpmPackages(
             integritySpecs.has(name),
           )
           try {
-            const data = await (queue ? queue.add(runSingle) : runSingle())
+            const data = await (queue
+              ? queue.add(runSingle)
+              : runSingle())
             if (data) {
               storeCachedData(cacheName, data)
               resolvers.get(name)!(data)
@@ -246,7 +255,9 @@ export async function prefetchNpmPackages(
 }
 
 function getOverrideKey(dep: Pick<RawDep, 'name' | 'source' | 'overrideKey'>): OverrideKey | undefined {
-  return dep.overrideKey || isOverridesSource(dep.source) ? parseOverrideKey(dep.name) : undefined
+  return dep.overrideKey || isOverridesSource(dep.source)
+    ? parseOverrideKey(dep.name)
+    : undefined
 }
 
 function getMaxSatisfyingCached(
@@ -348,7 +359,9 @@ export function getVersionOfTag(dep: ResolvedDepChange, tag: string, options: Ch
   const filteredVersions = dep.filteredVersions ?? getFilteredVersions(dep, options)
   dep.filteredVersions = filteredVersions
 
-  return filteredVersions.includes(version) ? version : undefined
+  return filteredVersions.includes(version)
+    ? version
+    : undefined
 }
 
 export function getLatestVersionAvailable(dep: ResolvedDepChange, targetVersion: string, options: CheckOptions) {
@@ -357,7 +370,9 @@ export function getLatestVersionAvailable(dep: ResolvedDepChange, targetVersion:
     return undefined
   dep.filteredVersions = filteredVersions
   const version = getMaxSatisfyingCached(dep, filteredVersions, 'latest')
-  return version && isGreaterThan(version, targetVersion) ? version : undefined
+  return version && isGreaterThan(version, targetVersion)
+    ? version
+    : undefined
 }
 
 function getNormalizedMinForRange(range: string): string | null {
@@ -368,7 +383,9 @@ function getNormalizedMinForRange(range: string): string | null {
       return cached
   }
   const min = findMinimumForRange(range)
-  const result = min ? normalize(min) : null
+  const result = min
+    ? normalize(min)
+    : null
   runCache?.minForRange.set(range, result)
   return result
 }
@@ -503,14 +520,18 @@ function resolveNpmDepTarget(raw: RawDep, options: CheckOptions): ResolvedNpmDep
   }
   // manage overrides keys (e.g. "foo@1>bar", "bar:peer")
   else if (overrideKey) {
-    resolvedName = name === raw.name ? overrideKey.name : name
+    resolvedName = name === raw.name
+      ? overrideKey.name
+      : name
   }
 
   return {
     resolvedName,
     protocol,
     mergedMode,
-    filterDep: overrideKey ? { ...raw, name: overrideKey.name } : raw,
+    filterDep: overrideKey
+      ? { ...raw, name: overrideKey.name }
+      : raw,
     alias,
   }
 }

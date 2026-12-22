@@ -23,7 +23,9 @@ function makeBunGlobal(
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest), 'utf-8')
   for (const [name, meta] of Object.entries(installed)) {
-    const pkg = typeof meta === 'string' ? { name, version: meta } : meta
+    const pkg = typeof meta === 'string'
+      ? { name, version: meta }
+      : meta
     fs.mkdirSync(join(dir, 'node_modules', name), { recursive: true })
     fs.writeFileSync(join(dir, 'node_modules', name, 'package.json'), JSON.stringify(pkg), 'utf-8')
   }
@@ -42,7 +44,9 @@ const options: CheckOptions = { loglevel: 'silent' }
 
 describe('loadGlobalBunPackage', () => {
   it('prefers the installed version over the manifest range', async () => {
-    makeBunGlobal({ dependencies: { 'is-number': '1.0.0', 'chalk': '^4.0.0' } }, { 'is-number': '1.1.2' })
+    makeBunGlobal({
+      dependencies: { 'is-number': '1.0.0', 'chalk': '^4.0.0' },
+    }, { 'is-number': '1.1.2' })
 
     const [pkg] = await loadGlobalBunPackage(options)
 
@@ -55,16 +59,22 @@ describe('loadGlobalBunPackage', () => {
 
   it('leaves URL specs untouched even when installed', async () => {
     const url = 'https://pkg.pr.new/owner/repo/my-cli@main'
-    makeBunGlobal({ dependencies: { 'my-cli': url } }, { 'my-cli': '0.1.0' })
+    makeBunGlobal({
+      dependencies: { 'my-cli': url },
+    }, { 'my-cli': '0.1.0' })
 
     const [pkg] = await loadGlobalBunPackage(options)
 
-    expect(pkg.deps.map(d => [d.name, d.currentVersion])).toEqual([['my-cli', url]])
+    expect(pkg.deps.map(d => [d.name, d.currentVersion])).toEqual([
+      ['my-cli', url],
+    ])
   })
 
   it('leaves protocol-less non-registry specs untouched', async () => {
     makeBunGlobal(
-      { dependencies: { 'is-number': 'jonschlinkert/is-number', 'local-cli': '/tmp/local-cli' } },
+      {
+        dependencies: { 'is-number': 'jonschlinkert/is-number', 'local-cli': '/tmp/local-cli' },
+      },
       { 'is-number': '7.0.0', 'local-cli': '0.0.7' },
     )
 
@@ -84,7 +94,12 @@ describe('loadGlobalBunPackage', () => {
         peerDependencies: { 'strip-ansi': '6.0.0' },
         optionalDependencies: { chalk: '4.1.0' },
       },
-      { 'is-number': '1.0.0', 'chalk': '4.1.2', 'picocolors': '1.1.1', 'strip-ansi': '6.0.1' },
+      {
+        'is-number': '1.0.0',
+        'chalk': '4.1.2',
+        'picocolors': '1.1.1',
+        'strip-ansi': '6.0.1',
+      },
     )
 
     const [pkg] = await loadGlobalBunPackage(options)
@@ -99,7 +114,9 @@ describe('loadGlobalBunPackage', () => {
 
   it('keeps npm aliases pointing at the installed package', async () => {
     makeBunGlobal(
-      { dependencies: { mynum: 'npm:is-number@1.0.0', real: 'npm:real-cli', stale: 'npm:wrong-name@1.0.0' } },
+      {
+        dependencies: { mynum: 'npm:is-number@1.0.0', real: 'npm:real-cli', stale: 'npm:wrong-name@1.0.0' },
+      },
       {
         mynum: { name: 'is-number', version: '1.1.2' },
         real: { name: 'real-cli', version: '2.0.0' },
@@ -118,8 +135,13 @@ describe('loadGlobalBunPackage', () => {
 
   it('leaves dist-tag specs untouched even when installed', async () => {
     makeBunGlobal(
-      { dependencies: { 'is-number': 'latest', 'mynum': 'npm:is-number@latest' } },
-      { 'is-number': '7.0.0', 'mynum': { name: 'is-number', version: '7.0.0' } },
+      {
+        dependencies: { 'is-number': 'latest', 'mynum': 'npm:is-number@latest' },
+      },
+      {
+        'is-number': '7.0.0',
+        'mynum': { name: 'is-number', version: '7.0.0' },
+      },
     )
 
     const [pkg] = await loadGlobalBunPackage(options)
@@ -131,7 +153,9 @@ describe('loadGlobalBunPackage', () => {
   })
 
   it('honors BUN_INSTALL_GLOBAL_DIR', async () => {
-    const dir = makeBunGlobal({ dependencies: { 'is-number': '1.0.0' } }, { 'is-number': '1.1.2' })
+    const dir = makeBunGlobal({
+      dependencies: { 'is-number': '1.0.0' },
+    }, { 'is-number': '1.1.2' })
     vi.stubEnv('BUN_INSTALL_GLOBAL_DIR', dir)
 
     const [pkg] = await loadGlobalBunPackage(options)

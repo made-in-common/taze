@@ -140,10 +140,48 @@ describe('check package for packageManager', () => {
   })
 
   it.each([
-    ['missing name', { devEngines: { packageManager: { version: '^10.0.0' } } }, undefined, undefined],
-    ['missing version', { devEngines: { packageManager: { name: 'pnpm' } } }, undefined, undefined],
-    ['incomplete fallback', { packageManager: 'npm@10.0.0', devEngines: { packageManager: { name: 'pnpm' } } }, 'npm', '^10.0.0'],
-    ['packageManager priority', { packageManager: 'npm@10.0.0', devEngines: { packageManager: { name: 'pnpm', version: '^10.0.0' } } }, 'npm', '^10.0.0'],
+    [
+      'missing name',
+      {
+        devEngines: {
+          packageManager: { version: '^10.0.0' },
+        },
+      },
+      undefined,
+      undefined,
+    ],
+    [
+      'missing version',
+      {
+        devEngines: {
+          packageManager: { name: 'pnpm' },
+        },
+      },
+      undefined,
+      undefined,
+    ],
+    [
+      'incomplete fallback',
+      {
+        packageManager: 'npm@10.0.0',
+        devEngines: {
+          packageManager: { name: 'pnpm' },
+        },
+      },
+      'npm',
+      '^10.0.0',
+    ],
+    [
+      'packageManager priority',
+      {
+        packageManager: 'npm@10.0.0',
+        devEngines: {
+          packageManager: { name: 'pnpm', version: '^10.0.0' },
+        },
+      },
+      'npm',
+      '^10.0.0',
+    ],
   ])('%s', async (_, raw, name, version) => {
     const [pkg] = await loadPackageJSON('package.json', {}, () => true, raw)
     const packageManager = pkg.deps.find(dep => dep.source === 'packageManager')

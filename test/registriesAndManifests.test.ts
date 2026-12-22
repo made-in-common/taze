@@ -105,27 +105,35 @@ describe('custom manifests via options', () => {
   it('merges custom manifests ahead of the built-ins', () => {
     const custom = makeCustom()
     expect(getManifests({})).toBe(builtinManifests)
-    const merged = getManifests({ manifests: [custom as unknown as Manifest] })
+    const merged = getManifests({
+      manifests: [custom as unknown as Manifest],
+    })
     expect(merged[0]).toBe(custom)
     expect(merged).toHaveLength(builtinManifests.length + 1)
   })
 
   it('routes matching loads to a custom manifest', async () => {
     const custom = makeCustom()
-    await loadPackage('a/custom.json', { manifests: [custom as unknown as Manifest] }, () => true)
+    await loadPackage('a/custom.json', {
+      manifests: [custom as unknown as Manifest],
+    }, () => true)
     expect(custom.loaded).toEqual(['a/custom.json'])
   })
 
   it('routes writes to a custom manifest by type', async () => {
     const custom = makeCustom()
-    await writePackage({ type: 'custom-type' } as any, { manifests: [custom as unknown as Manifest] })
+    await writePackage({ type: 'custom-type' } as any, {
+      manifests: [custom as unknown as Manifest],
+    })
     expect(custom.written).toEqual(['custom-type'])
   })
 
   it('lets a custom manifest override a built-in by matching first', async () => {
     const custom = makeCustom()
     custom.match = (filepath: string) => filepath.endsWith('package.json')
-    await loadPackage('package.json', { manifests: [custom as unknown as Manifest] }, () => true)
+    await loadPackage('package.json', {
+      manifests: [custom as unknown as Manifest],
+    }, () => true)
     expect(custom.loaded).toEqual(['package.json'])
   })
 })

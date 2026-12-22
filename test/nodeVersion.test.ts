@@ -33,7 +33,9 @@ function nodeData(): PackageData {
   }
   const versions = Object.keys(dates)
   return {
-    tags: { latest: versions.at(-1)! },
+    tags: {
+      latest: versions.at(-1)!,
+    },
     versions,
     time: dates,
   }
@@ -49,7 +51,12 @@ function createProject(files: Record<string, string>) {
 
 async function check(files: Record<string, string>, options: CheckOptions = {}) {
   const cwd = createProject(files)
-  const result = await CheckPackages({ cwd, force: true, loglevel: 'silent', ...options })
+  const result = await CheckPackages({
+    cwd,
+    force: true,
+    loglevel: 'silent',
+    ...options,
+  })
   return { cwd, ...result }
 }
 
@@ -66,8 +73,19 @@ afterEach(() => {
 describe('version reference parsing', () => {
   it('parses optional prefix and granularity', () => {
     expect(parseVersionReference('22')).toMatchObject({ prefix: '', major: 22, segments: 1 })
-    expect(parseVersionReference('22.14')).toMatchObject({ prefix: '', major: 22, minor: 14, segments: 2 })
-    expect(parseVersionReference('v22.14.0')).toMatchObject({ prefix: 'v', major: 22, minor: 14, patch: 0, segments: 3 })
+    expect(parseVersionReference('22.14')).toMatchObject({
+      prefix: '',
+      major: 22,
+      minor: 14,
+      segments: 2,
+    })
+    expect(parseVersionReference('v22.14.0')).toMatchObject({
+      prefix: 'v',
+      major: 22,
+      minor: 14,
+      patch: 0,
+      segments: 3,
+    })
     expect(parseVersionReference('lts/*')).toBeNull()
   })
 
@@ -79,7 +97,12 @@ describe('version reference parsing', () => {
   })
 
   it('selects targets honoring the mode and granularity', () => {
-    const versions = ['v20.10.0', 'v22.14.0', 'v22.14.1', 'v24.0.0']
+    const versions = [
+      'v20.10.0',
+      'v22.14.0',
+      'v22.14.1',
+      'v24.0.0',
+    ]
     expect(selectVersionTarget('20', versions, 'default')).toMatchObject({ target: '20', resolvedVersion: 'v20.10.0' })
     expect(selectVersionTarget('22.14.0', versions, 'patch')).toMatchObject({ target: '22.14.1' })
     expect(selectVersionTarget('20.10.0', versions, 'major')).toMatchObject({ target: '24.0.0', resolvedVersion: 'v24.0.0' })
@@ -115,7 +138,12 @@ describe('node version discovery & resolution', () => {
     expect(pkg).toBeTruthy()
     expect(pkg.relative).toBe('.node-version')
     const node = pkg.resolved.find(d => d.name === 'node')!
-    expect(node).toMatchObject({ currentVersion: '20.10.0', targetVersion: '20.20.2', update: true, diff: 'minor' })
+    expect(node).toMatchObject({
+      currentVersion: '20.10.0',
+      targetVersion: '20.20.2',
+      update: true,
+      diff: 'minor',
+    })
     // surfaces the newer major that a bigger mode would pick
     expect(node.latestVersionAvailable).toBe('26.7.0')
   })
@@ -123,7 +151,12 @@ describe('node version discovery & resolution', () => {
   it('bumps to a newer major in major mode, preserving the v prefix and granularity', async () => {
     const { packages } = await check({ '.node-version': 'v20.10.0\n' }, { mode: 'major' })
     const node = packages.find(p => p.type === 'node-version')!.resolved.find(d => d.name === 'node')!
-    expect(node).toMatchObject({ currentVersion: 'v20.10.0', targetVersion: 'v26.7.0', update: true, diff: 'major' })
+    expect(node).toMatchObject({
+      currentVersion: 'v20.10.0',
+      targetVersion: 'v26.7.0',
+      update: true,
+      diff: 'major',
+    })
   })
 
   it('keeps a major-only reference major-only', async () => {
@@ -150,30 +183,55 @@ describe('node version discovery & resolution', () => {
   })
 
   it('honors --exclude node', async () => {
-    const { packages } = await check({ '.node-version': '20.10.0\n' }, { mode: 'major', exclude: ['node'] })
+    const { packages } = await check({ '.node-version': '20.10.0\n' }, {
+      mode: 'major',
+      exclude: ['node'],
+    })
     const node = packages.find(p => p.type === 'node-version')!.resolved.find(d => d.name === 'node')!
     expect(node.update).toBe(false)
   })
 })
 
 describe('devEngines.runtime', () => {
-  const pkg = (runtime: unknown) => ({ 'package.json': JSON.stringify({ name: 'demo', private: true, devEngines: { runtime } }) })
+  const pkg = (runtime: unknown) => ({
+    'package.json': JSON.stringify({
+      name: 'demo',
+      private: true,
+      devEngines: { runtime },
+    }),
+  })
   const runtimeDep = (packages: PackageMeta[]) =>
     packages.find(p => p.type === 'package.json')!.resolved.find(d => d.source === 'devEngines.runtime')!
 
   it('resolves a semver range within the current major by default, preserving the operator', async () => {
     const { packages } = await check(pkg({ name: 'node', version: '^20.0.0' }))
-    expect(runtimeDep(packages)).toMatchObject({ name: 'node', currentVersion: '^20.0.0', targetVersion: '^20.20.2', update: true, diff: 'minor' })
+    expect(runtimeDep(packages)).toMatchObject({
+      name: 'node',
+      currentVersion: '^20.0.0',
+      targetVersion: '^20.20.2',
+      update: true,
+      diff: 'minor',
+    })
   })
 
   it('updates a bare prerelease version to its stable release', async () => {
     const { packages } = await check(pkg({ name: 'node', version: '24.0.0-rc.1' }))
-    expect(runtimeDep(packages)).toMatchObject({ currentVersion: '24.0.0-rc.1', targetVersion: '24.0.0', update: true, diff: 'patch' })
+    expect(runtimeDep(packages)).toMatchObject({
+      currentVersion: '24.0.0-rc.1',
+      targetVersion: '24.0.0',
+      update: true,
+      diff: 'patch',
+    })
   })
 
   it('bumps to a newer major in major mode', async () => {
     const { packages } = await check(pkg({ name: 'node', version: '>=20', onFail: 'error' }), { mode: 'major' })
-    expect(runtimeDep(packages)).toMatchObject({ currentVersion: '>=20', targetVersion: '>=26.7.0', update: true, diff: 'major' })
+    expect(runtimeDep(packages)).toMatchObject({
+      currentVersion: '>=20',
+      targetVersion: '>=26.7.0',
+      update: true,
+      diff: 'major',
+    })
   })
 
   it('only touches the node entry when runtime is an array', async () => {

@@ -34,8 +34,12 @@ function renderChange(
   const update = change.update && (!interactive || interactive.isChecked(change))
   const pre = interactive
     ? [
-        interactive.isSelected(change) ? FIG_POINTER : FIG_NO_POINTER,
-        interactive.isChecked(change) ? FIG_CHECK : FIG_UNCHECK,
+        interactive.isSelected(change)
+          ? FIG_POINTER
+          : FIG_NO_POINTER,
+        interactive.isChecked(change)
+          ? FIG_CHECK
+          : FIG_UNCHECK,
       ].join('')
     : ' '
 
@@ -44,11 +48,21 @@ function renderChange(
     name = c.dim`${change.aliasName} ← ` + change.name
 
   return [
-    `${pre} ${update ? change.provenanceDowngraded ? c.bgRed(name) : name : c.gray(name)}`,
-    grouped ? '' : c.gray(DependenciesTypeShortMap[change.source]),
-    timediff ? timeDifference(change.currentVersionTime) : '',
+    `${pre} ${update
+      ? change.provenanceDowngraded
+        ? c.bgRed(name)
+        : name
+      : c.gray(name)}`,
+    grouped
+      ? ''
+      : c.gray(DependenciesTypeShortMap[change.source]),
+    timediff
+      ? timeDifference(change.currentVersionTime)
+      : '',
     c.gray(change.currentVersion),
-    update ? c.dim.gray('→') : '',
+    update
+      ? c.dim.gray('→')
+      : '',
     update
       ? change.diff === 'pin'
         ? `${c.blue(change.githubAction?.targetSha?.slice(0, 7) ?? change.targetVersion)} ${c.dim(`# ${change.targetVersion}`)}`
@@ -70,7 +84,9 @@ function renderChange(
 }
 
 function formatProvenance(value: boolean | 'trustedPublisher' | undefined) {
-  return value === 'trustedPublisher' ? 'trusted' : value ? 'provenance' : 'untrusted'
+  return value === 'trustedPublisher'
+    ? 'trusted'
+    : value ? 'provenance' : 'untrusted'
 }
 
 export function renderChanges(
@@ -241,19 +257,33 @@ export interface JsonOutput {
 
 export function getJsonOutput(resolvePkgs: PackageMeta[], options: CheckOptions): JsonOutput {
   const packages = resolvePkgs.map((pkg): JsonPackage => {
-    const resolved = (options.all ? pkg.resolved : pkg.resolved.filter(i => i.update))
+    const resolved = (options.all
+      ? pkg.resolved
+      : pkg.resolved.filter(i => i.update))
       .map((change): JsonDepChange => ({
         name: change.name,
-        ...(change.aliasName ? { aliasName: change.aliasName } : {}),
+        ...(change.aliasName
+          ? { aliasName: change.aliasName }
+          : {}),
         source: change.source,
         currentVersion: change.currentVersion,
         targetVersion: change.targetVersion,
         diff: change.diff,
         update: change.update,
-        ...(change.latestVersionAvailable ? { latestVersionAvailable: change.latestVersionAvailable } : {}),
-        ...(change.currentVersionTime ? { currentVersionTime: change.currentVersionTime } : {}),
-        ...(change.targetVersionTime ? { targetVersionTime: change.targetVersionTime } : {}),
-        ...(change.resolveError != null ? { error: change.resolveError.toString() } : {}),
+        ...(change.latestVersionAvailable
+          ? { latestVersionAvailable: change.latestVersionAvailable }
+          : {}),
+        ...(change.currentVersionTime
+          ? { currentVersionTime: change.currentVersionTime }
+          : {}),
+        ...(change.targetVersionTime
+          ? { targetVersionTime: change.targetVersionTime }
+          : {}),
+        ...(change.resolveError != null
+          ? {
+              error: change.resolveError.toString(),
+            }
+          : {}),
       }))
 
     return {

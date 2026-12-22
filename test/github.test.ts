@@ -3,9 +3,25 @@ import { formatUses, parseUses, parseVersionTag, selectTarget } from '../src/uti
 
 describe('parseVersionTag', () => {
   it('parses v-prefixed tags with granularity', () => {
-    expect(parseVersionTag('v4')).toMatchObject({ major: 4, minor: 0, patch: 0, segments: 1, prerelease: false })
-    expect(parseVersionTag('v4.1')).toMatchObject({ major: 4, minor: 1, patch: 0, segments: 2 })
-    expect(parseVersionTag('v4.1.1')).toMatchObject({ major: 4, minor: 1, patch: 1, segments: 3 })
+    expect(parseVersionTag('v4')).toMatchObject({
+      major: 4,
+      minor: 0,
+      patch: 0,
+      segments: 1,
+      prerelease: false,
+    })
+    expect(parseVersionTag('v4.1')).toMatchObject({
+      major: 4,
+      minor: 1,
+      patch: 0,
+      segments: 2,
+    })
+    expect(parseVersionTag('v4.1.1')).toMatchObject({
+      major: 4,
+      minor: 1,
+      patch: 1,
+      segments: 3,
+    })
     expect(parseVersionTag('v5.0.0-beta.1')).toMatchObject({ major: 5, prerelease: true })
   })
 
@@ -59,7 +75,15 @@ describe('parseUses', () => {
 })
 
 describe('selectTarget', () => {
-  const tags = ['v3', 'v3.5.0', 'v3.6.0', 'v4', 'v4.0.0', 'v4.1.0', 'v4.1.1']
+  const tags = [
+    'v3',
+    'v3.5.0',
+    'v3.6.0',
+    'v4',
+    'v4.0.0',
+    'v4.1.0',
+    'v4.1.1',
+  ]
 
   it('preserves major-only granularity (v3 -> v4)', () => {
     expect(selectTarget('v3', tags, 'major')).toEqual({ tag: 'v4', resolvedTag: 'v4.1.1' })
@@ -102,11 +126,15 @@ describe('selectTarget', () => {
   })
 
   it('keeps a prerelease target when its release is rejected', () => {
-    expect(selectTarget('v2.0.0-rc.1', ['v2.0.0-rc.2', 'v2.0.0'], 'default', { reject: t => t.raw === 'v2.0.0' }))
+    expect(selectTarget('v2.0.0-rc.1', ['v2.0.0-rc.2', 'v2.0.0'], 'default', {
+      reject: t => t.raw === 'v2.0.0',
+    }))
       .toEqual({ tag: 'v2.0.0-rc.2', resolvedTag: 'v2.0.0-rc.2' })
     expect(selectTarget('v4', ['v5', 'v5.1.0-beta.1'], 'newest'))
       .toEqual({ tag: 'v5', resolvedTag: 'v5.1.0-beta.1' })
-    expect(selectTarget('v4', ['v4', 'v5', 'v5.0.0', 'v5.0.1'], 'major', { reject: t => t.major === 5 && t.minor === 0 && t.patch === 0 }))
+    expect(selectTarget('v4', ['v4', 'v5', 'v5.0.0', 'v5.0.1'], 'major', {
+      reject: t => t.major === 5 && t.minor === 0 && t.patch === 0,
+    }))
       .toEqual({ tag: 'v5', resolvedTag: 'v5.0.1' })
   })
 
@@ -120,7 +148,9 @@ describe('selectTarget', () => {
   })
 
   it('respects the reject predicate', () => {
-    expect(selectTarget('v3', tags, 'major', { reject: t => t.major === 4 }))
+    expect(selectTarget('v3', tags, 'major', {
+      reject: t => t.major === 4,
+    }))
       .toEqual({ tag: 'v3', resolvedTag: 'v3.6.0' })
   })
 })

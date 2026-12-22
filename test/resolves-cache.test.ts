@@ -82,7 +82,11 @@ it('prefetches unique uncached default-registry npm packages in batches and fall
   fetchPackageMock.mockImplementation(async (name: string) => ({
     tags: { latest: '2.0.0' },
     versions: ['1.0.0', '2.0.0'],
-    ...(name === 'pnpm' ? { integrity: { '2.0.0': 'sha512-fallback==' } } : {}),
+    ...(name === 'pnpm'
+      ? {
+          integrity: { '2.0.0': 'sha512-fallback==' },
+        }
+      : {}),
   }))
 
   await prefetchNpmPackages([
@@ -96,8 +100,18 @@ it('prefetches unique uncached default-registry npm packages in batches and fall
       raw: {},
       resolved: [],
       deps: [
-        { name: 'vite', currentVersion: '^1.0.0', source: 'dependencies', update: true },
-        { name: 'pnpm', currentVersion: '^1.0.0', source: 'packageManager', update: true },
+        {
+          name: 'vite',
+          currentVersion: '^1.0.0',
+          source: 'dependencies',
+          update: true,
+        },
+        {
+          name: 'pnpm',
+          currentVersion: '^1.0.0',
+          source: 'packageManager',
+          update: true,
+        },
       ],
     },
   ], { cwd: '/tmp', mode: 'major' })
@@ -122,11 +136,25 @@ it('scopes per-run filteredVersions memoization so separate runs do not leak opt
     versions: ['5.0.0', '6.0.0', '7.0.0'],
   }
 
-  const dep1 = { name: 'typescript', currentVersion: '^5.0.0', source: 'devDependencies' as const, update: true, pkgData } as any
-  const dep2 = { name: 'typescript', currentVersion: '^5.0.0', source: 'devDependencies' as const, update: true, pkgData } as any
+  const dep1 = {
+    name: 'typescript',
+    currentVersion: '^5.0.0',
+    source: 'devDependencies' as const,
+    update: true,
+    pkgData,
+  } as any
+  const dep2 = {
+    name: 'typescript',
+    currentVersion: '^5.0.0',
+    source: 'devDependencies' as const,
+    update: true,
+    pkgData,
+  } as any
 
   const v1 = resolveCacheContext.run(createResolveRunCache(), () =>
-    getVersionOfRange(dep1, 'major', { exclude: ['typescript@7'] }))
+    getVersionOfRange(dep1, 'major', {
+      exclude: ['typescript@7'],
+    }))
   const v2 = resolveCacheContext.run(createResolveRunCache(), () =>
     getVersionOfRange(dep2, 'major', {}))
 

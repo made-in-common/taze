@@ -12,7 +12,16 @@ import { inferConfig } from './utils/inferConfig'
 const debug = createDebug('taze:config')
 
 const CONFIG_SOURCE_FILES: readonly (readonly string[])[] = [
-  ['taze.config.mts', 'taze.config.cts', 'taze.config.ts', 'taze.config.mjs', 'taze.config.cjs', 'taze.config.js', 'taze.config.json', 'taze.config'],
+  [
+    'taze.config.mts',
+    'taze.config.cts',
+    'taze.config.ts',
+    'taze.config.mjs',
+    'taze.config.cjs',
+    'taze.config.js',
+    'taze.config.json',
+    'taze.config',
+  ],
   ['.tazerc.json', '.tazerc'],
 ]
 
@@ -65,14 +74,21 @@ async function loadUserConfig(cwd: string): Promise<{ source?: string, config?: 
   const { createConfigLoader } = await import('unconfig')
   const loader = createConfigLoader<CommonOptions>({
     sources: [
-      { files: ['taze.config'] },
-      { files: ['.tazerc'], extensions: ['json', ''] },
+      {
+        files: ['taze.config'],
+      },
+      {
+        files: ['.tazerc'],
+        extensions: ['json', ''],
+      },
     ],
     cwd,
     merge: false,
   })
   const loaded = await loader.load()
-  return loaded.sources.length ? { source: loaded.sources[0], config: loaded.config } : {}
+  return loaded.sources.length
+    ? { source: loaded.sources[0], config: loaded.config }
+    : {}
 }
 
 /**
@@ -116,7 +132,9 @@ function normalizeCliOptions(input: CliOptions): CommonOptions {
   const hasFineGrained = factor != null || minTimeout != null || maxTimeout != null || randomize != null
   if (retry !== false && hasFineGrained) {
     options.retry = {
-      ...(retry != null && typeof retry === 'object' ? retry : {}),
+      ...(retry != null && typeof retry === 'object'
+        ? retry
+        : {}),
       ...typeof retry === 'number' && { retries: retry },
       ...factor != null && { factor },
       ...minTimeout != null && { minTimeout },
@@ -189,7 +207,12 @@ export async function resolveConfig(
     // always honored on top of the user's own config.
     if (inferred.updateIgnores.length) {
       const existing = toArray(checkMerged.exclude)
-      checkMerged.exclude = [...new Set([...existing, ...inferred.updateIgnores])]
+      checkMerged.exclude = [
+        ...new Set([
+          ...existing,
+          ...inferred.updateIgnores,
+        ]),
+      ]
     }
   }
 

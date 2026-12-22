@@ -17,14 +17,20 @@ function getNodeReleaseData(requestTimeout?: number): Promise<PackageData> {
 
 /** `stable` keeps us on the current major, like `minor`. */
 function nodeMode(mode: RangeMode): RangeMode {
-  return mode === 'stable' ? 'minor' : mode
+  return mode === 'stable'
+    ? 'minor'
+    : mode
 }
 
 /** Node references coerce cleanly to semver (`22` -> `22.0.0`, `>=20` -> `20.0.0`). */
 export function getNodeDiff(current: string, target: string): DiffType {
   const coercedCurrent = coerce(current, { includePrerelease: true })
   const coercedTarget = coerce(target, { includePrerelease: true })
-  return getDiff(coercedCurrent ? normalize(coercedCurrent)! : current, coercedTarget ? normalize(coercedTarget)! : target)
+  return getDiff(coercedCurrent
+    ? normalize(coercedCurrent)!
+    : current, coercedTarget
+    ? normalize(coercedTarget)!
+    : target)
 }
 
 async function resolveNodeVersion(
@@ -57,7 +63,9 @@ async function resolveNodeVersion(
 
   // Drop excluded and (optionally) too-recent releases before selecting.
   const maturityExclude = getMaturityPeriodExcludeRanges(raw.name, options)
-  const cutoff = (options.maturityPeriod ?? 0) > 0 ? Date.now() - options.maturityPeriod! * 864e5 : 0
+  const cutoff = (options.maturityPeriod ?? 0) > 0
+    ? Date.now() - options.maturityPeriod! * 864e5
+    : 0
   const versions = pkgData.versions.filter((v) => {
     const semver = v.replace(/^v/, '')
     if (exclude.length && isVersionInExcludedRanges(semver, exclude))
@@ -101,7 +109,9 @@ async function resolveNodeVersion(
   dep.targetVersion = targetVersion
   dep.targetVersionTime = resolved ? pkgData.time?.[resolved] : undefined
   const coercedCurrentVersion = coerce(raw.currentVersion, { includePrerelease: true })
-  dep.currentVersionTime = pkgData.time?.[`v${coercedCurrentVersion ? normalize(coercedCurrentVersion) : raw.currentVersion}`]
+  dep.currentVersionTime = pkgData.time?.[`v${coercedCurrentVersion
+    ? normalize(coercedCurrentVersion)
+    : raw.currentVersion}`]
   dep.diff = getNodeDiff(raw.currentVersion, targetVersion)
   dep.update = dep.diff !== null && dep.diff !== 'error'
   return dep

@@ -179,12 +179,20 @@ export async function promptInteractive(pkgs: PackageMeta[], options: CheckOptio
         ]
         const versionRows = versions.map((v, idx) => {
           return [
-            (index === idx ? FIG_POINTER : FIG_NO_POINTER) + (index === idx ? v.name : c.gray(v.name)),
-            timediff ? timeDifference(dep.currentVersionTime) : '',
+            (index === idx
+              ? FIG_POINTER
+              : FIG_NO_POINTER) + (index === idx
+              ? v.name
+              : c.gray(v.name)),
+            timediff
+              ? timeDifference(dep.currentVersionTime)
+              : '',
             c.gray(dep.currentVersion),
             c.dim.gray('→'),
             colorizeVersionDiff(dep.currentVersion, v.targetVersion),
-            timediff ? timeDifference(v.time) : '',
+            timediff
+              ? timeDifference(v.time)
+              : '',
           ]
         })
         const versionLines = formatTable(
@@ -200,7 +208,10 @@ export async function promptInteractive(pkgs: PackageMeta[], options: CheckOptio
 
         const slice = sliceRenderLines(versionLines, index, remainHeight, availableWidth)
 
-        writeInteractiveScreen([...headerLines, ...slice.map(line => line.content)])
+        writeInteractiveScreen([
+          ...headerLines,
+          ...slice.map(line => line.content),
+        ])
       },
       onKey(key) {
         switch (key.name) {

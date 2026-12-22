@@ -1,7 +1,9 @@
 import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { execFileMock } = vi.hoisted(() => ({ execFileMock: vi.fn() }))
+const { execFileMock } = vi.hoisted(() => ({
+  execFileMock: vi.fn(),
+}))
 
 vi.mock('node:child_process', () => ({ execFile: execFileMock }))
 
@@ -52,7 +54,10 @@ describe('getGitHubToken', () => {
   it('caches the gh CLI lookup across sequential and concurrent calls (spawns at most once)', async () => {
     execFileMock.mockImplementation((_cmd, _args, _opts, cb) => setTimeout(() => cb(null, 'gh-cli-token\n'), 10))
     const mod = await import('../src/utils/github')
-    expect(await Promise.all([mod.getGitHubToken(), mod.getGitHubToken()])).toEqual(['gh-cli-token', 'gh-cli-token'])
+    expect(await Promise.all([
+      mod.getGitHubToken(),
+      mod.getGitHubToken(),
+    ])).toEqual(['gh-cli-token', 'gh-cli-token'])
     expect(await mod.getGitHubToken()).toBe('gh-cli-token')
     expect(execFileMock).toHaveBeenCalledTimes(1)
   })
