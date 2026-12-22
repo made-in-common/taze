@@ -206,9 +206,7 @@ Releases and their dates come from the official [Node.js distribution index](htt
 
 ### Config file
 
-You can configure the same options the command has in a config file. taze loads
-`taze.config.{js,ts,mjs,cjs}` or `.tazerc.json` / `.tazerc` (see
-[schema.json](./schema.json) for the full option list and editor validation).
+You can configure the same options the command has in a config file. taze loads `taze.config.{js,ts,mjs,cjs}` or `.tazerc.json` / `.tazerc`, using the first file found (see [schema.json](./schema.json) for JSON schema validation).
 
 ```js
 import { defineConfig } from 'taze'
@@ -263,11 +261,11 @@ export default defineConfig({
 })
 ```
 
-Equivalent `.tazerc.json`:
+Or with `.tazerc.json`:
 
 ```json
 {
-  "$schema": "https://github.com/antfu-collective/taze/schema.json",
+  "$schema": "https://raw.githubusercontent.com/made-in-common/taze/main/schema.json",
   "exclude": [
     "webpack"
   ],
