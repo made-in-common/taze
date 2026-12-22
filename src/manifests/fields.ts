@@ -72,7 +72,8 @@ export function dumpDependencyFields(
       continue
 
     if (key === 'packageManager') {
-      if (handlers.setPackageManager())
+      const updated = resolved.some(dep => dep.source === key && dep.update)
+      if (updated && handlers.setPackageManager())
         changed = true
     }
     else if (handlers.has(key)) {

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { parse as parseYaml } from 'yaml'
 
 import { CheckPackages } from '../src'
 import { loadPackageJSON, writePackageJSON } from '../src/manifests/package-json/manifest'
@@ -15,6 +16,8 @@ const { fetchPackageMock } = vi.hoisted(() => ({
 vi.mock('../src/utils/packument.ts', async importActual => ({
   ...await importActual<typeof import('../src/utils/packument')>(),
   fetchPackage: fetchPackageMock,
+  // no batching, so every lookup goes through `fetchPackageMock`
+  resolveDefaultRegistrySpecs: async () => new Set(),
 }))
 
 function getPkgInfo(name: string, result: ResolvedDepChange[]) {
@@ -312,5 +315,81 @@ describe('writePackageJSON with packageManager+sha when pkgData is undefined', (
     expect(updated.dependencies.storybook).toBe('10.4.0-alpha.10')
     // The packageManager line still names the same version of pnpm.
     expect(updated.packageManager).toMatch(/^pnpm@10\.29\.2/)
+  })
+})
+
+describe('packageManager hash when the package manager is not updated', () => {
+  const yarnPackageManager = `yarn@4.12.0+sha512.${pnpmHexHash}`
+  const pnpmPackageManager = `pnpm@${pnpmVersion}+sha512.${pnpmHexHash}`
+  let tempDir: string
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'taze-test-pm-hash-'))
+    fetchPackageMock.mockImplementation(async (name: string): Promise<PackageData> => {
+      if (name === 'pnpm')
+        return pnpmPackageData
+      // Yarn 2+ is not published to the `yarn` package on npm
+      return name === 'yarn'
+        ? {
+            tags: { latest: '1.22.22' },
+            versions: ['1.22.22'],
+            integrity: { '1.22.22': pnpmIntegrity },
+          }
+        : {
+            tags: { latest: '1.1.0' },
+            versions: ['1.0.0', '1.1.0'],
+          }
+    })
+  })
+
+  afterEach(() => {
+    fetchPackageMock.mockResolvedValue(pnpmPackageData)
+    fs.rmSync(tempDir, { recursive: true, force: true })
+  })
+
+  it.each([
+    [
+      'yarn 4 in package.json',
+      'package.json',
+      yarnPackageManager,
+      undefined,
+    ],
+    [
+      'yarn 4 in package.yaml',
+      'package.yaml',
+      yarnPackageManager,
+      undefined,
+    ],
+    [
+      'pnpm outside --include in package.json',
+      'package.json',
+      pnpmPackageManager,
+      'some-dep',
+    ],
+    [
+      'pnpm outside --include in package.yaml',
+      'package.yaml',
+      pnpmPackageManager,
+      'some-dep',
+    ],
+  ])('keeps the hash of %s', async (_, file, packageManager, include) => {
+    const filepath = path.join(tempDir, file)
+    fs.writeFileSync(filepath, JSON.stringify({
+      name: 'keep-hash',
+      packageManager,
+      dependencies: { 'some-dep': '^1.0.0' },
+    }, null, 2))
+
+    await CheckPackages({
+      cwd: tempDir,
+      mode: 'default',
+      write: true,
+      force: true,
+      include,
+    }, {})
+
+    const updated = parseYaml(fs.readFileSync(filepath, 'utf-8'))
+    expect(updated.dependencies['some-dep']).toBe('^1.1.0')
+    expect(updated.packageManager).toBe(packageManager)
   })
 })
