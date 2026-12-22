@@ -80,3 +80,26 @@ it('does not let `--fail-on-outdated` swallow the mode positional', async () => 
   expect(proc.stdout).toContain('major')
   expect(proc.stdout).toContain('@types/node')
 })
+
+it('rejects an invalid mode after kebab-case boolean flags', async () => {
+  const proc = await runInFixture(lockedFixture, ['--include-locked', 'invalid'])
+  expect(proc.exitCode).toBe(1)
+  expect(proc.stderr).toContain('Invalid mode: invalid')
+})
+
+it('preserves explicit false on kebab-case boolean flags', async () => {
+  const fixture = {
+    ...lockedFixture,
+    'taze.config.json': JSON.stringify({ includeLocked: true }),
+  }
+  const proc = await runInFixture(fixture, ['--include-locked=false', 'latest'])
+  expect(proc.exitCode).toBe(0)
+  expect(proc.stdout).not.toContain('@types/node')
+})
+
+it('does not let `--node-version` swallow the mode positional', async () => {
+  const proc = await runInFixture(nodeVersionFixture, ['--node-version', 'latest'])
+  expect(proc.exitCode).toBe(0)
+  expect(proc.stdout).toContain('.node-version')
+  expect(proc.stdout).toContain('major')
+})
