@@ -67,7 +67,9 @@ export function formatTable(lines: string[][], align: string, spaces = '  ') {
   })
 
   return lines.map(line => line.map((chars, i) => {
-    const pad = align[i] === 'R' ? visualPadStart : visualPadEnd
+    const pad = align[i] === 'R'
+      ? visualPadStart
+      : visualPadEnd
     return pad(chars, maxLen[i])
   }).join(spaces))
 }
@@ -91,7 +93,9 @@ export function colorizeVersionDiff(from: string, to: string, hightlightRange = 
   const partsToCompare = from.split('.')
 
   let i = partsToColor.findIndex((part, i) => part !== partsToCompare[i])
-  i = i >= 0 ? i : partsToColor.length
+  i = i >= 0
+    ? i
+    : partsToColor.length
 
   let diffType = null
   try {
@@ -102,7 +106,9 @@ export function colorizeVersionDiff(from: string, to: string, hightlightRange = 
   const color = DiffColorMap[diffType || 'patch']
 
   // if we are colorizing only part of the word, add a dot in the middle
-  const middot = (i > 0 && i < partsToColor.length) ? '.' : ''
+  const middot = (i > 0 && i < partsToColor.length)
+    ? '.'
+    : ''
 
   const leadingColor = (leadingWildcard === fromLeadingWildcard || !hightlightRange)
     ? 'gray'
@@ -227,7 +233,12 @@ export function createSliceRender() {
 
       const lines: SliceRenderLine[] = buffer.length < remainHeight - 1
         ? buffer
-        : [...buffer, { content: c.yellow('  -- END --') }]
+        : [
+            ...buffer,
+            {
+              content: c.yellow('  -- END --'),
+            },
+          ]
 
       // spare space for cursor
       remainHeight -= 1

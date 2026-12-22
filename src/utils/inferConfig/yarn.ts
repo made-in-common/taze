@@ -18,8 +18,11 @@ export interface YarnInferred {
 // unit: MINUTES accepts either a bare number (minutes) or a string with
 // an optional unit suffix (d/h/m/s). Returns days, or undefined.
 export function parseYarnDuration(value: unknown): number | undefined {
-  if (typeof value === 'number')
-    return value > 0 ? value / 1440 : undefined
+  if (typeof value === 'number') {
+    return value > 0
+      ? value / 1440
+      : undefined
+  }
   if (typeof value !== 'string')
     return undefined
   const m = value.trim().match(/^(\d+(?:\.\d+)?)\s*([dhms]?)$/i)

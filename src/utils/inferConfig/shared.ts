@@ -36,7 +36,12 @@ export function parseSemverParts(version: string | undefined): { major: number, 
   const minor = Number.parseInt(minStr, 10)
   if (!Number.isFinite(major))
     return null
-  return { major, minor: Number.isFinite(minor) ? minor : 0 }
+  return {
+    major,
+    minor: Number.isFinite(minor)
+      ? minor
+      : 0,
+  }
 }
 
 // Walk up to find the closest `packageManager` (or `devEngines.packageManager`)

@@ -17,7 +17,9 @@ import { outputErr, outputJson, renderPackages } from './render'
 
 export async function check(options: CheckOptions) {
   let exitCode = 0
-  const bars = (options.loglevel === 'silent' || options.json) ? null : createMultiProgressBar()
+  const bars = (options.loglevel === 'silent' || options.json)
+    ? null
+    : createMultiProgressBar()
   let packagesBar: SingleBar | undefined
   const depBar = bars?.create(1, 0)
 
@@ -26,14 +28,22 @@ export async function check(options: CheckOptions) {
   const { packages } = await CheckPackages(options, {
     afterPackagesLoaded(pkgs) {
       packagesBar = (options.recursive && pkgs.length)
-        ? bars?.create(pkgs.length, 0, { type: c.cyan('pkg'), name: c.cyan(pkgs[0].name) })
+        ? bars?.create(pkgs.length, 0, {
+            type: c.cyan('pkg'),
+            name: c.cyan(pkgs[0].name),
+          })
         : undefined
 
       const totalDeps = pkgs.reduce((acc, pkg) => acc + pkg.deps.length, 0)
-      depBar?.start(totalDeps, 0, { type: c.green('dep'), name: '' })
+      depBar?.start(totalDeps, 0, {
+        type: c.green('dep'),
+        name: '',
+      })
     },
     beforePackageStart(pkg) {
-      packagesBar?.increment(0, { name: c.cyan(pkg.name) })
+      packagesBar?.increment(0, {
+        name: c.cyan(pkg.name),
+      })
     },
 
     beforePackageWrite() {

@@ -18,7 +18,12 @@ export async function loadBunWorkspace(
 
   function createBunWorkspaceEntry(name: string, map: Record<string, string>): BunWorkspaceMeta {
     const deps: RawDep[] = Object.entries(map)
-      .map(([pkg, version]) => parseDependency({ name: pkg, version, type: 'bun-workspace', shouldUpdate }))
+      .map(([pkg, version]) => parseDependency({
+        name: pkg,
+        version,
+        type: 'bun-workspace',
+        shouldUpdate,
+      }))
 
     return {
       name,
@@ -76,7 +81,10 @@ export async function writeBunWorkspace(
     if (catalogName === 'default') {
       // Update the default catalog
       const catalog = (workspaces.catalog as Record<string, string>) || {}
-      workspaces.catalog = { ...catalog, ...versions }
+      workspaces.catalog = {
+        ...catalog,
+        ...versions,
+      }
     }
     else {
       // Update named catalog
@@ -85,7 +93,10 @@ export async function writeBunWorkspace(
       if (!catalogs[catalogName]) {
         catalogs[catalogName] = {}
       }
-      catalogs[catalogName] = { ...catalogs[catalogName], ...versions }
+      catalogs[catalogName] = {
+        ...catalogs[catalogName],
+        ...versions,
+      }
     }
 
     await writeBunJSON(pkg.filepath, pkg.raw)

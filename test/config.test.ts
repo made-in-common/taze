@@ -41,7 +41,11 @@ describe('resolveConfig folds pnpm update ignores into exclude', () => {
 
   it('unions with a user-provided exclude (additive, deduped)', async () => {
     write(cwd, 'pnpm-workspace.yaml', 'update:\n  ignoreDeps:\n    - react\n    - vue\n')
-    const options: CommonOptions = { cwd, loglevel: 'silent', exclude: ['vue', 'lodash'] }
+    const options: CommonOptions = {
+      cwd,
+      loglevel: 'silent',
+      exclude: ['vue', 'lodash'],
+    }
     const { exclude } = await resolveConfig(options)
     expect(exclude).toEqual(['vue', 'lodash', 'react'])
   })

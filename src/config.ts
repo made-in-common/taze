@@ -50,7 +50,9 @@ function normalizeCliOptions(input: CliOptions): CommonOptions {
   const hasFineGrained = factor != null || minTimeout != null || maxTimeout != null || randomize != null
   if (retry !== false && hasFineGrained) {
     options.retry = {
-      ...(retry != null && typeof retry === 'object' ? retry : {}),
+      ...(retry != null && typeof retry === 'object'
+        ? retry
+        : {}),
       ...typeof retry === 'number' && { retries: retry },
       ...factor != null && { factor },
       ...minTimeout != null && { minTimeout },
@@ -140,7 +142,12 @@ export async function resolveConfig(
     // always honored on top of the user's own config.
     if (inferred.updateIgnores.length) {
       const existing = toArray(checkMerged.exclude)
-      checkMerged.exclude = [...new Set([...existing, ...inferred.updateIgnores])]
+      checkMerged.exclude = [
+        ...new Set([
+          ...existing,
+          ...inferred.updateIgnores,
+        ]),
+      ]
     }
   }
 

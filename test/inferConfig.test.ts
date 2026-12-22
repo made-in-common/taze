@@ -139,7 +139,9 @@ describe('inferConfig orchestration', () => {
 
     it('reads devEngines.packageManager when packageManager field is absent', async () => {
       write(cwd, 'package.json', JSON.stringify({
-        devEngines: { packageManager: { name: 'pnpm', version: '11.0.0' } },
+        devEngines: {
+          packageManager: { name: 'pnpm', version: '11.0.0' },
+        },
       }))
       expect(await period(cwd)).toBe(1)
     })

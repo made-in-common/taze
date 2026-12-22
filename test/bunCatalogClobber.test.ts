@@ -61,8 +61,28 @@ describe('bun catalog write clobber regression', () => {
     const bunPkg: BunWorkspaceMeta = {
       name: 'bun-catalog:default',
       resolved: [
-        { name: 'react', targetVersion: '^19.0.0', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
-        { name: 'react-dom', targetVersion: '^19.0.0', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'react',
+          targetVersion: '^19.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^19.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw, // SHARED reference
       filepath: '/tmp/test-clobber/package.json',
@@ -76,8 +96,28 @@ describe('bun catalog write clobber regression', () => {
     const jsonPkg: PackageMeta = {
       name: '@test/bun-workspace',
       resolved: [
-        { name: 'express', targetVersion: '^5.0.0', source: 'dependencies', update: true, currentVersion: '^4.18.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
-        { name: 'typescript', targetVersion: '^5.7.0', source: 'devDependencies', update: true, currentVersion: '^5.0.0', diff: 'minor', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'express',
+          targetVersion: '^5.0.0',
+          source: 'dependencies',
+          update: true,
+          currentVersion: '^4.18.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
+        {
+          name: 'typescript',
+          targetVersion: '^5.7.0',
+          source: 'devDependencies',
+          update: true,
+          currentVersion: '^5.0.0',
+          diff: 'minor',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw, // SAME shared reference — this is the fix
       filepath: '/tmp/test-clobber/package.json',
@@ -128,7 +168,17 @@ describe('bun catalog write clobber regression', () => {
     const bunPkg: BunWorkspaceMeta = {
       name: 'bun-catalog:default',
       resolved: [
-        { name: 'react', targetVersion: '^19.0.0', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'react',
+          targetVersion: '^19.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw: raw_A, // Writer A gets raw_A
       filepath: '/tmp/test-clobber/package.json',
@@ -142,7 +192,17 @@ describe('bun catalog write clobber regression', () => {
     const jsonPkg: PackageMeta = {
       name: '@test/bun-workspace',
       resolved: [
-        { name: 'express', targetVersion: '^5.0.0', source: 'dependencies', update: true, currentVersion: '^4.18.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'express',
+          targetVersion: '^5.0.0',
+          source: 'dependencies',
+          update: true,
+          currentVersion: '^4.18.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw: raw_B, // Writer B gets raw_B (INDEPENDENT — the old bug)
       filepath: '/tmp/test-clobber/package.json',
@@ -189,7 +249,17 @@ describe('bun catalog write clobber regression', () => {
     const bunDefaultPkg: BunWorkspaceMeta = {
       name: 'bun-catalog:default',
       resolved: [
-        { name: 'react', targetVersion: '^19.0.0', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'react',
+          targetVersion: '^19.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw,
       filepath: '/tmp/test-clobber/package.json',
@@ -203,7 +273,17 @@ describe('bun catalog write clobber regression', () => {
     const bunReact17Pkg: BunWorkspaceMeta = {
       name: 'bun-catalog:react17',
       resolved: [
-        { name: 'react', targetVersion: '^17.0.3', source: 'bun-workspace', update: true, currentVersion: '^17.0.2', diff: 'patch', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'react',
+          targetVersion: '^17.0.3',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^17.0.2',
+          diff: 'patch',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw,
       filepath: '/tmp/test-clobber/package.json',
@@ -217,7 +297,17 @@ describe('bun catalog write clobber regression', () => {
     const jsonPkg: PackageMeta = {
       name: '@test/bun-workspace',
       resolved: [
-        { name: 'express', targetVersion: '^5.0.0', source: 'dependencies', update: true, currentVersion: '^4.18.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'express',
+          targetVersion: '^5.0.0',
+          source: 'dependencies',
+          update: true,
+          currentVersion: '^4.18.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw,
       filepath: '/tmp/test-clobber/package.json',
@@ -254,7 +344,17 @@ describe('bun catalog write clobber regression', () => {
     const bunPkg: BunWorkspaceMeta = {
       name: 'bun-catalog:default',
       resolved: [
-        { name: 'react', targetVersion: '^19.0.0', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'react',
+          targetVersion: '^19.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw,
       filepath: '/tmp/test-clobber/package.json',
@@ -269,7 +369,17 @@ describe('bun catalog write clobber regression', () => {
       name: '@test/bun-workspace',
       resolved: [
         // express has NO update (update: false)
-        { name: 'express', targetVersion: '^4.18.0', source: 'dependencies', update: false, currentVersion: '^4.18.0', diff: null, pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'express',
+          targetVersion: '^4.18.0',
+          source: 'dependencies',
+          update: false,
+          currentVersion: '^4.18.0',
+          diff: null,
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw,
       filepath: '/tmp/test-clobber/package.json',
@@ -312,7 +422,17 @@ describe('bun catalog write clobber regression', () => {
     const jsonPkg: PackageMeta = {
       name: '@test/bun-workspace',
       resolved: [
-        { name: 'express', targetVersion: '^5.0.0', source: 'dependencies', update: true, currentVersion: '^4.18.0', diff: 'major', pkgData: {}, resolveError: null, provenanceDowngraded: false } as any,
+        {
+          name: 'express',
+          targetVersion: '^5.0.0',
+          source: 'dependencies',
+          update: true,
+          currentVersion: '^4.18.0',
+          diff: 'major',
+          pkgData: {},
+          resolveError: null,
+          provenanceDowngraded: false,
+        } as any,
       ],
       raw,
       filepath: '/tmp/test-clobber/package.json',
@@ -338,7 +458,9 @@ describe('bun catalog shared raw reference integrity', () => {
     // same raw object, the BunWorkspaceMeta and PackageJsonMeta both reference it
     const sharedRaw: Record<string, any> = {
       name: '@test/workspace',
-      workspaces: { catalog: { react: '^18.2.0' } },
+      workspaces: {
+        catalog: { react: '^18.2.0' },
+      },
       dependencies: { express: '^4.18.0' },
     }
 

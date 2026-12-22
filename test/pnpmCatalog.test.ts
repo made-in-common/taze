@@ -148,9 +148,23 @@ describe('pnpm catalog update w/ yaml anchors and aliases', () => {
       name: 'pnpm-catalog:default',
       resolved: [
         // testing purpose
-        { name: 'react', targetVersion: '^18.3.1', source: 'pnpm-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react',
+          targetVersion: '^18.3.1',
+          source: 'pnpm-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
         // testing purpose
-        { name: 'react-dom', targetVersion: '^18.3.1', source: 'pnpm-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^18.3.1',
+          source: 'pnpm-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
       ],
       raw: context.toJSON(),
       context,
@@ -184,9 +198,23 @@ describe('pnpm catalog update w/ yaml anchors and aliases', () => {
       name: 'pnpm-catalog:default',
       resolved: [
         // testing purpose
-        { name: 'react', targetVersion: '^18.3.1', source: 'pnpm-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react',
+          targetVersion: '^18.3.1',
+          source: 'pnpm-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
         // testing purpose
-        { name: 'react-dom', targetVersion: '^18.3.1', source: 'pnpm-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^18.3.1',
+          source: 'pnpm-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
       ],
       raw: context.toJSON(),
       context,

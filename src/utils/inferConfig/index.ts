@@ -48,7 +48,10 @@ export async function inferConfig(cwd: string): Promise<InferredConfig> {
 
   // 4. No maturity period, but keep any discovered exclude patterns.
   return {
-    maturityPeriodExclude: [...pnpm.maturityPeriodExclude, ...yarn.maturityPeriodExclude],
+    maturityPeriodExclude: [
+      ...pnpm.maturityPeriodExclude,
+      ...yarn.maturityPeriodExclude,
+    ],
     updateIgnores,
   }
 }

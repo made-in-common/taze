@@ -33,7 +33,12 @@ function createPackage(resolved: ResolvedDepChange[], name = 'pkg'): PackageJson
 describe('getJsonOutput', () => {
   it('only includes dependencies with updates by default', () => {
     const pkg = createPackage([
-      createChange({ name: 'axios', update: true, targetVersion: '^2.0.0', diff: 'major' }),
+      createChange({
+        name: 'axios',
+        update: true,
+        targetVersion: '^2.0.0',
+        diff: 'major',
+      }),
       createChange({ name: 'lodash', update: false }),
     ])
 
@@ -53,7 +58,12 @@ describe('getJsonOutput', () => {
 
   it('includes all dependencies when `all` is set', () => {
     const pkg = createPackage([
-      createChange({ name: 'axios', update: true, targetVersion: '^2.0.0', diff: 'major' }),
+      createChange({
+        name: 'axios',
+        update: true,
+        targetVersion: '^2.0.0',
+        diff: 'major',
+      }),
       createChange({ name: 'lodash', update: false }),
     ])
 
@@ -64,7 +74,14 @@ describe('getJsonOutput', () => {
 
   it('strips ANSI control characters from package names', () => {
     const pkg = createPackage(
-      [createChange({ name: 'axios', update: true, targetVersion: '^2.0.0', diff: 'major' })],
+      [
+        createChange({
+          name: 'axios',
+          update: true,
+          targetVersion: '^2.0.0',
+          diff: 'major',
+        }),
+      ],
       '\u001B[31mnpm\u001B[39m (global)',
     )
 
@@ -94,7 +111,12 @@ describe('getJsonOutput', () => {
 
   it('produces valid JSON-serializable output', () => {
     const pkg = createPackage([
-      createChange({ name: 'axios', update: true, targetVersion: '^2.0.0', diff: 'major' }),
+      createChange({
+        name: 'axios',
+        update: true,
+        targetVersion: '^2.0.0',
+        diff: 'major',
+      }),
     ])
 
     const output = getJsonOutput([pkg], {} as CheckOptions)

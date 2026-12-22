@@ -48,7 +48,11 @@ function getPackageManagerDeclaration(raw: Record<string, any>): PackageManagerD
  */
 function getNodeRuntime(raw: Record<string, any>): { name: string, version: string } | undefined {
   const runtime = raw?.devEngines?.runtime
-  const entries = Array.isArray(runtime) ? runtime : runtime ? [runtime] : []
+  const entries = Array.isArray(runtime)
+    ? runtime
+    : runtime
+      ? [runtime]
+      : []
   return entries.find(e => e?.name === 'node' && typeof e.version === 'string' && e.version)
 }
 
@@ -66,13 +70,23 @@ export async function loadPackageJSON(
     if (!packageManager)
       return undefined
     const { name, version } = packageManager
-    const hexHash = packageManager.field === 'packageManager' ? packageManager.hexHash : undefined
-    return parseDependency({ name, version, type: 'packageManager', shouldUpdate, hexHash })
+    const hexHash = packageManager.field === 'packageManager'
+      ? packageManager.hexHash
+      : undefined
+    return parseDependency({
+      name,
+      version,
+      type: 'packageManager',
+      shouldUpdate,
+      hexHash,
+    })
   })
 
   // `devEngines.runtime` Node.js pin, resolved by the `node` registry. Shares
   // the `.node-version` opt-out since it's the same kind of update.
-  const runtime = options.nodeVersion !== false ? getNodeRuntime(raw) : undefined
+  const runtime = options.nodeVersion !== false
+    ? getNodeRuntime(raw)
+    : undefined
   if (runtime) {
     deps.push(parseDependency({
       name: 'node',
@@ -181,7 +195,10 @@ async function loadPackageJSONManifest(
         // Pass the same raw object to both loaders so writes don't clobber each other
         const bunWorkspaces = await bunWorkspaceManifest.load(relative, options, shouldUpdate, raw)
         const packageJson = await loadPackageJSON(relative, options, shouldUpdate, raw)
-        return [...bunWorkspaces, ...packageJson]
+        return [
+          ...bunWorkspaces,
+          ...packageJson,
+        ]
       }
     }
 

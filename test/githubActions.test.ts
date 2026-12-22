@@ -89,7 +89,12 @@ describe('github actions loading & resolving', () => {
 
     const names = pkg.deps.map(d => d.name).sort()
     // local (./), docker:// refs are skipped; reusable workflow call is included
-    expect(names).toEqual(['actions/cache', 'actions/checkout', 'actions/setup-node', 'org/repo'])
+    expect(names).toEqual([
+      'actions/cache',
+      'actions/checkout',
+      'actions/setup-node',
+      'org/repo',
+    ])
   })
 
   it('resolves updates honoring granularity and mode (major)', async () => {
@@ -97,10 +102,30 @@ describe('github actions loading & resolving', () => {
     const pkg = packages.find(p => p.type === 'github-action')!
     const byName = Object.fromEntries(pkg.resolved.map(r => [r.name, r]))
 
-    expect(byName['actions/checkout']).toMatchObject({ currentVersion: 'v3', targetVersion: 'v4', update: true, diff: 'major' })
-    expect(byName['actions/setup-node']).toMatchObject({ currentVersion: 'v4.0.0', targetVersion: 'v4.1.0', update: true, diff: 'minor' })
-    expect(byName['actions/cache']).toMatchObject({ currentVersion: 'v3.3.1', targetVersion: 'v4.0.0', update: true, diff: 'major' })
-    expect(byName['org/repo']).toMatchObject({ currentVersion: 'v1', targetVersion: 'v2', update: true, diff: 'major' })
+    expect(byName['actions/checkout']).toMatchObject({
+      currentVersion: 'v3',
+      targetVersion: 'v4',
+      update: true,
+      diff: 'major',
+    })
+    expect(byName['actions/setup-node']).toMatchObject({
+      currentVersion: 'v4.0.0',
+      targetVersion: 'v4.1.0',
+      update: true,
+      diff: 'minor',
+    })
+    expect(byName['actions/cache']).toMatchObject({
+      currentVersion: 'v3.3.1',
+      targetVersion: 'v4.0.0',
+      update: true,
+      diff: 'major',
+    })
+    expect(byName['org/repo']).toMatchObject({
+      currentVersion: 'v1',
+      targetVersion: 'v2',
+      update: true,
+      diff: 'major',
+    })
   })
 
   it('does not bump a floating major tag in default mode', async () => {
@@ -112,7 +137,11 @@ describe('github actions loading & resolving', () => {
   })
 
   it('honors --exclude by owner/repo', async () => {
-    const { packages } = await CheckPackages({ ...baseOptions, mode: 'major', exclude: ['actions/checkout'] })
+    const { packages } = await CheckPackages({
+      ...baseOptions,
+      mode: 'major',
+      exclude: ['actions/checkout'],
+    })
     const pkg = packages.find(p => p.type === 'github-action')!
     const checkout = pkg.resolved.find(r => r.name === 'actions/checkout')!
     expect(checkout.update).toBe(false)
@@ -124,18 +153,35 @@ describe('github actions loading & resolving', () => {
   })
 
   it('pins an up-to-date tag to its sha when style: sha (no version bump)', async () => {
-    const { packages } = await CheckPackages({ ...baseOptions, mode: 'default', githubActions: { style: 'sha' } })
+    const { packages } = await CheckPackages({
+      ...baseOptions,
+      mode: 'default',
+      githubActions: { style: 'sha' },
+    })
     const pkg = packages.find(p => p.type === 'github-action')!
     const byName = Object.fromEntries(pkg.resolved.map(r => [r.name, r]))
 
     // `@v3` and `@v1` already float within their line: no version bump, but sha-pinned anyway
-    expect(byName['actions/checkout']).toMatchObject({ currentVersion: 'v3', targetVersion: 'v3', update: true, diff: 'pin' })
+    expect(byName['actions/checkout']).toMatchObject({
+      currentVersion: 'v3',
+      targetVersion: 'v3',
+      update: true,
+      diff: 'pin',
+    })
     expect(byName['actions/checkout'].githubAction?.targetSha).toBe(SHA['actions/checkout'].v3)
-    expect(byName['org/repo']).toMatchObject({ currentVersion: 'v1', targetVersion: 'v1', update: true, diff: 'pin' })
+    expect(byName['org/repo']).toMatchObject({
+      currentVersion: 'v1',
+      targetVersion: 'v1',
+      update: true,
+      diff: 'pin',
+    })
   })
 
   it('leaves up-to-date tags untouched in auto/tag styles', async () => {
-    for (const githubActions of [undefined, { style: 'tag' as const }]) {
+    for (const githubActions of [
+      undefined,
+      { style: 'tag' as const },
+    ]) {
       const { packages } = await CheckPackages({ ...baseOptions, mode: 'default', githubActions })
       const pkg = packages.find(p => p.type === 'github-action')!
       const checkout = pkg.resolved.find(r => r.name === 'actions/checkout')!
@@ -173,21 +219,36 @@ describe('github actions writing', () => {
   })
 
   it('forces sha pinning when style: sha', async () => {
-    await CheckPackages({ ...baseOptions, mode: 'major', write: true, githubActions: { style: 'sha' } })
+    await CheckPackages({
+      ...baseOptions,
+      mode: 'major',
+      write: true,
+      githubActions: { style: 'sha' },
+    })
 
     expect(output).toContain(`uses: actions/checkout@${SHA['actions/checkout'].v4} # v4`)
     expect(output).toContain(`uses: org/repo/.github/workflows/release.yml@${SHA['org/repo'].v2} # v2`)
   })
 
   it('pins up-to-date tag refs to their sha when style: sha (no version bump)', async () => {
-    await CheckPackages({ ...baseOptions, mode: 'default', write: true, githubActions: { style: 'sha' } })
+    await CheckPackages({
+      ...baseOptions,
+      mode: 'default',
+      write: true,
+      githubActions: { style: 'sha' },
+    })
 
     expect(output).toContain(`uses: actions/checkout@${SHA['actions/checkout'].v3} # v3`)
     expect(output).toContain(`uses: org/repo/.github/workflows/release.yml@${SHA['org/repo'].v1} # v1`)
   })
 
   it('forces tag style (dropping the sha) when style: tag', async () => {
-    await CheckPackages({ ...baseOptions, mode: 'major', write: true, githubActions: { style: 'tag' } })
+    await CheckPackages({
+      ...baseOptions,
+      mode: 'major',
+      write: true,
+      githubActions: { style: 'tag' },
+    })
 
     // the previously sha-pinned cache action becomes a plain tag ref
     expect(output).toContain('uses: actions/cache@v4.0.0')

@@ -10,7 +10,9 @@ function getGitHubActionData(repo: string, requestTimeout?: number): Promise<Pac
     const { versions, shaMap, error } = await fetchActionTags(repo, requestTimeout)
     return {
       versions,
-      tags: versions.length ? { latest: versions[versions.length - 1] } : {},
+      tags: versions.length
+        ? { latest: versions[versions.length - 1] }
+        : {},
       shaMap,
       error,
     }
@@ -25,11 +27,15 @@ function getGitHubActionData(repo: string, requestTimeout?: number): Promise<Pac
 export function getGitHubActionDiff(current: string, target: string): DiffType {
   if (!isValid(current)) {
     const coerced = coerce(current, { includePrerelease: true })
-    current = coerced ? normalize(coerced)! : current
+    current = coerced
+      ? normalize(coerced)!
+      : current
   }
   if (!isValid(target)) {
     const coerced = coerce(target, { includePrerelease: true })
-    target = coerced ? normalize(coerced)! : target
+    target = coerced
+      ? normalize(coerced)!
+      : target
   }
 
   return getSemverDiff(current, target)
@@ -72,7 +78,9 @@ async function resolveGitHubAction(
 
   const maturityExclude = getMaturityPeriodExcludeRanges(raw.name, options)
   const maturityDays = options.maturityPeriod ?? 0
-  const cutoff = maturityDays > 0 ? Date.now() - maturityDays * 24 * 60 * 60 * 1000 : 0
+  const cutoff = maturityDays > 0
+    ? Date.now() - maturityDays * 24 * 60 * 60 * 1000
+    : 0
 
   const rejectedForMaturity = new Set<string>()
   let target: { tag: string, resolvedTag: string } | undefined
@@ -83,7 +91,9 @@ async function resolveGitHubAction(
       reject: (parsed) => {
         if (excludeRanges.length > 0) {
           const coercedRaw = coerce(parsed.raw)
-          const coerced = coercedRaw ? normalize(coercedRaw) : null
+          const coerced = coercedRaw
+            ? normalize(coercedRaw)
+            : null
           if (coerced && isVersionInExcludedRanges(coerced, excludeRanges))
             return true
         }
@@ -98,12 +108,16 @@ async function resolveGitHubAction(
     // configured maturity period, stepping down to the next candidate
     if (cutoff > 0 && maturityExclude !== true) {
       const coercedResolvedTag = coerce(picked.resolvedTag)
-      const coerced = coercedResolvedTag ? normalize(coercedResolvedTag) : null
+      const coerced = coercedResolvedTag
+        ? normalize(coercedResolvedTag)
+        : null
       const isMaturityExcluded = coerced && maturityExclude.length > 0
         && isVersionInExcludedRanges(coerced, maturityExclude)
       if (!isMaturityExcluded) {
         const sha = pkgData.shaMap?.[picked.resolvedTag]
-        const date = sha ? await fetchCommitDate(info.repo, sha, options.requestTimeout) : undefined
+        const date = sha
+          ? await fetchCommitDate(info.repo, sha, options.requestTimeout)
+          : undefined
         if (date && new Date(date).getTime() > cutoff) {
           rejectedForMaturity.add(picked.resolvedTag)
           continue

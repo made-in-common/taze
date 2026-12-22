@@ -26,7 +26,13 @@ async function loadPnpmWorkspace(
     overrideKey = false,
   ): PnpmWorkspaceMeta {
     const deps: RawDep[] = Object.entries(map)
-      .map(([pkg, version]) => parseDependency({ name: pkg, version, type: 'pnpm-workspace', shouldUpdate, overrideKey }))
+      .map(([pkg, version]) => parseDependency({
+        name: pkg,
+        version,
+        type: 'pnpm-workspace',
+        shouldUpdate,
+        overrideKey,
+      }))
 
     return {
       name,
@@ -103,7 +109,9 @@ export const pnpmWorkspaceManifest: Manifest = {
   match: filepath => filepath.endsWith('pnpm-workspace.yaml'),
   async discover(options) {
     const cwd = resolve(options.cwd || process.cwd())
-    return existsSync(join(cwd, 'pnpm-workspace.yaml')) ? ['pnpm-workspace.yaml'] : []
+    return existsSync(join(cwd, 'pnpm-workspace.yaml'))
+      ? ['pnpm-workspace.yaml']
+      : []
   },
   load: loadPnpmWorkspace,
   write: (pkg, options) => writePnpmWorkspace(pkg as PnpmWorkspaceMeta, options),

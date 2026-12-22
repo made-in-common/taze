@@ -9,10 +9,15 @@ function flatten(obj: any, parents: string[] = []): FlattenPkgData {
 
   let flattenData: FlattenPkgData = {}
   for (const [key, value] of Object.entries(obj)) {
-    if (typeof value === 'object')
-      flattenData = { ...flattenData, ...flatten(value, [...parents, key]) }
-    else if (typeof value === 'string')
+    if (typeof value === 'object') {
+      flattenData = {
+        ...flattenData,
+        ...flatten(value, [...parents, key]),
+      }
+    }
+    else if (typeof value === 'string') {
       flattenData[key] = { version: value, parents }
+    }
   }
   return flattenData
 }
@@ -34,7 +39,13 @@ export function parseDependencies(
   shouldUpdate: (name: string) => boolean,
 ): RawDep[] {
   return Object.entries(getByPath(pkg, type) || {})
-    .map(([name, { version, parents }]) => parseDependency({ name, version, type, shouldUpdate, parents }))
+    .map(([name, { version, parents }]) => parseDependency({
+      name,
+      version,
+      type,
+      shouldUpdate,
+      parents,
+    }))
 }
 
 export function parseDependency({
@@ -60,7 +71,9 @@ export function parseDependency({
   // registry. Other specifiers default to npm. An explicit `packageType`
   // (e.g. from the GitHub Actions manifest) always wins.
   const resolvedPackageType: PackageType = packageType
-    ?? (version.startsWith('jsr:') ? 'jsr' : 'npm')
+    ?? (version.startsWith('jsr:')
+      ? 'jsr'
+      : 'npm')
   // Overrides keys are not package names. `update` is decided by the include /
   // exclude filters, so it has to see the package the key points at.
   const packageName = overrideKey || isOverridesSource(type)
@@ -87,7 +100,11 @@ export function parseDependency({
 // Compare by code point, the same order `jsonc/sort-keys` expects.
 // `localeCompare` would put `@scope/pkg` before `3d-pkg` and `pkg_a` before `pkg-b`.
 function compareKeys(a: string, b: string) {
-  return a < b ? -1 : a > b ? 1 : 0
+  return a < b
+    ? -1
+    : a > b
+      ? 1
+      : 0
 }
 
 export function dumpDependencies(deps: ResolvedDepChange[], type: DepType) {
@@ -112,8 +129,12 @@ export function dumpDependencies(deps: ResolvedDepChange[], type: DepType) {
         // The `jsr:` protocol carries only a version (the package name comes
         // from the key); `npm:` aliases carry `name@version`.
         const key = i.aliasName ?? i.name
-        const protocol = i.protocol ? `${i.protocol}:` : ''
-        targetLeaf[key] = `${protocol}${i.protocol === 'jsr' ? version : buildNpmTargetPackage(i, version)}`
+        const protocol = i.protocol
+          ? `${i.protocol}:`
+          : ''
+        targetLeaf[key] = `${protocol}${i.protocol === 'jsr'
+          ? version
+          : buildNpmTargetPackage(i, version)}`
       }
     })
 
@@ -121,6 +142,8 @@ export function dumpDependencies(deps: ResolvedDepChange[], type: DepType) {
 }
 
 function buildNpmTargetPackage(dep: ResolvedDepChange, version: string) {
-  const versionPart = version ? `@${version}` : ''
+  const versionPart = version
+    ? `@${version}`
+    : ''
   return `${dep.name}${versionPart}`
 }

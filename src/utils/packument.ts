@@ -65,7 +65,10 @@ async function withRequestTimeout<T>(name: string, timeout: number, run: (signal
   })
 
   try {
-    return await Promise.race([run(controller.signal), timeoutPromise])
+    return await Promise.race([
+      run(controller.signal),
+      timeoutPromise,
+    ])
   }
   finally {
     if (timeoutId)
@@ -86,7 +89,9 @@ export async function fetchPackage(spec: string, force: boolean = false, cwd?: s
     metadata: true,
     throw: false,
     // an object without an explicit count should still retry 4 times by default
-    retry: typeof retry === 'object' ? { retries: DEFAULT_RETRIES, ...retry } : retry,
+    retry: typeof retry === 'object'
+      ? { retries: DEFAULT_RETRIES, ...retry }
+      : retry,
   })) as PackageVersionsInfoWithMetadata
 
   if ('error' in data)
@@ -156,7 +161,9 @@ function toPackageData(data: PackageVersionsInfoWithMetadata): PackageData {
     },
     nodeSemver,
     provenance,
-    deprecated: Object.keys(deprecated).length > 0 ? deprecated : undefined,
+    deprecated: Object.keys(deprecated).length > 0
+      ? deprecated
+      : undefined,
     integrity,
   }
 }

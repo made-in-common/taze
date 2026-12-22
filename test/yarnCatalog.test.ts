@@ -138,9 +138,23 @@ describe('yarn catalog update w/ yaml anchors and aliases', () => {
       name: 'yarn-catalog:default',
       resolved: [
         // testing purpose
-        { name: 'react', targetVersion: '^18.3.1', source: 'yarn-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react',
+          targetVersion: '^18.3.1',
+          source: 'yarn-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
         // testing purpose
-        { name: 'react-dom', targetVersion: '^18.3.1', source: 'yarn-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^18.3.1',
+          source: 'yarn-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
       ],
       raw: context.toJSON(),
       context,
@@ -174,9 +188,23 @@ describe('yarn catalog update w/ yaml anchors and aliases', () => {
       name: 'yarn-catalog:default',
       resolved: [
         // testing purpose
-        { name: 'react', targetVersion: '^18.3.1', source: 'yarn-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react',
+          targetVersion: '^18.3.1',
+          source: 'yarn-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
         // testing purpose
-        { name: 'react-dom', targetVersion: '^18.3.1', source: 'yarn-workspace', update: true, currentVersion: '^18.2.0', diff: 'minor' } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^18.3.1',
+          source: 'yarn-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'minor',
+        } as any,
       ],
       raw: context.toJSON(),
       context,

@@ -53,7 +53,10 @@ export async function getCachedData(cacheName: string, fetcher: () => Promise<Pa
     debug.resolve(`resolving ${cacheName}`)
     const data = await fetcher()
     if (!data.error) {
-      cache[cacheName] = { data, cacheTime: now() }
+      cache[cacheName] = {
+        data,
+        cacheTime: now(),
+      }
       markCacheChanged()
     }
     return data

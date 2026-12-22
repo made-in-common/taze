@@ -49,7 +49,10 @@ describe('jsr manifest wiring', () => {
 
 describe('jsr registry resolution', () => {
   it('resolves a jsr dependency through the jsr registry without hitting npm', async () => {
-    const meta: PackageData = { tags: { latest: '1.0.32' }, versions: ['1.0.0', '1.0.15', '1.0.32'] }
+    const meta: PackageData = {
+      tags: { latest: '1.0.32' },
+      versions: ['1.0.0', '1.0.15', '1.0.32'],
+    }
     fetchJsrPackageMetaMock.mockResolvedValue(meta)
 
     const { resolveDependency } = await import('../src/registries')

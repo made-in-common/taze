@@ -30,17 +30,47 @@ vitest.mock('package-manager-detector', () => ({
 vitest.mock('../src/utils/packument.ts', () => ({
   fetchPackage: vitest.fn().mockImplementation((name: string) => {
     const versions: Record<string, any> = {
-      'lodash': { tags: { latest: '4.17.21' }, versions: ['4.13.19', '4.17.21'] },
-      'express': { tags: { latest: '4.19.2' }, versions: ['4.12.0', '4.19.2'] },
-      'react': { tags: { latest: '18.3.1' }, versions: ['18.2.0', '18.3.1'] },
-      '@types/lodash': { tags: { latest: '4.17.7' }, versions: ['4.14.0', '4.17.7'] },
-      'typescript': { tags: { latest: '5.5.4' }, versions: ['3.5.0', '5.5.4'] },
-      'webpack': { tags: { latest: '5.93.0' }, versions: ['1.9.10', '5.93.0'] },
-      'react-dom': { tags: { latest: '18.3.1' }, versions: ['18.2.0', '18.3.1'] },
-      'multer': { tags: { latest: '1.4.5' }, versions: ['0.1.8', '1.4.5'] },
-      'pnpm': { tags: { latest: '9.7.1' }, versions: ['8.15.0', '9.7.1'] },
+      'lodash': {
+        tags: { latest: '4.17.21' },
+        versions: ['4.13.19', '4.17.21'],
+      },
+      'express': {
+        tags: { latest: '4.19.2' },
+        versions: ['4.12.0', '4.19.2'],
+      },
+      'react': {
+        tags: { latest: '18.3.1' },
+        versions: ['18.2.0', '18.3.1'],
+      },
+      '@types/lodash': {
+        tags: { latest: '4.17.7' },
+        versions: ['4.14.0', '4.17.7'],
+      },
+      'typescript': {
+        tags: { latest: '5.5.4' },
+        versions: ['3.5.0', '5.5.4'],
+      },
+      'webpack': {
+        tags: { latest: '5.93.0' },
+        versions: ['1.9.10', '5.93.0'],
+      },
+      'react-dom': {
+        tags: { latest: '18.3.1' },
+        versions: ['18.2.0', '18.3.1'],
+      },
+      'multer': {
+        tags: { latest: '1.4.5' },
+        versions: ['0.1.8', '1.4.5'],
+      },
+      'pnpm': {
+        tags: { latest: '9.7.1' },
+        versions: ['8.15.0', '9.7.1'],
+      },
     }
-    return Promise.resolve(versions[name] || { tags: { latest: '1.0.0' }, versions: ['1.0.0'] })
+    return Promise.resolve(versions[name] || {
+      tags: { latest: '1.0.0' },
+      versions: ['1.0.0'],
+    })
   }),
   fetchJsrPackageMeta: vitest.fn(),
 }))
@@ -137,7 +167,10 @@ describe('package.yaml functionality', () => {
           source: 'dependencies',
           update: true,
           diff: 'minor',
-          pkgData: { tags: { latest: '4.17.21' }, versions: ['4.17.21'] },
+          pkgData: {
+            tags: { latest: '4.17.21' },
+            versions: ['4.17.21'],
+          },
           provenanceDowngraded: false,
         },
         {
@@ -147,7 +180,10 @@ describe('package.yaml functionality', () => {
           source: 'devDependencies',
           update: true,
           diff: 'minor',
-          pkgData: { tags: { latest: '4.17.7' }, versions: ['4.17.7'] },
+          pkgData: {
+            tags: { latest: '4.17.7' },
+            versions: ['4.17.7'],
+          },
           provenanceDowngraded: false,
         },
       ],
@@ -210,7 +246,10 @@ devDependencies:
           source: 'dependencies',
           update: true,
           diff: 'minor',
-          pkgData: { tags: { latest: '4.17.21' }, versions: ['4.17.21'] },
+          pkgData: {
+            tags: { latest: '4.17.21' },
+            versions: ['4.17.21'],
+          },
           provenanceDowngraded: false,
         },
       ],

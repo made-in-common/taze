@@ -42,12 +42,16 @@ export function parseOverrideKey(input: string): OverrideKey {
   // not part of the package name.
   const target = input.trim().split(overridesTargetSeparator).pop()!.trim()
   const dependencyType = dependencyTypeSuffix.exec(target)
-  const selector = dependencyType ? target.slice(0, -dependencyType[0].length) : target
+  const selector = dependencyType
+    ? target.slice(0, -dependencyType[0].length)
+    : target
   // The first `@` after the initial character opens the selector version, so a
   // leading `@` of a scoped name survives.
   const versionIndex = selector.indexOf('@', 1)
   return {
-    name: versionIndex === -1 ? selector : selector.slice(0, versionIndex),
+    name: versionIndex === -1
+      ? selector
+      : selector.slice(0, versionIndex),
     dependencyType: dependencyType?.[1] as OverrideKey['dependencyType'],
   }
 }

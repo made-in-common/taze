@@ -30,7 +30,10 @@ vi.spyOn(packument, 'fetchPackage').mockImplementation(async (name: string) => {
     },
   }
 
-  return packages[name] ?? { tags: { latest: '1.0.0' }, versions: ['1.0.0'] }
+  return packages[name] ?? {
+    tags: { latest: '1.0.0' },
+    versions: ['1.0.0'],
+  }
 })
 
 afterAll(() => {

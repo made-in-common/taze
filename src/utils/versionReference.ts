@@ -32,7 +32,11 @@ export function parseVersionReference(value: string): ParsedVersionReference | n
     major: Number(match[2]),
     minor: Number(match[3] ?? 0),
     patch: Number(match[4] ?? 0),
-    segments: match[4] != null ? 3 : match[3] != null ? 2 : 1,
+    segments: match[4] != null
+      ? 3
+      : match[3] != null
+        ? 2
+        : 1,
     prerelease: match[5]?.startsWith('-') ?? false,
   }
 }
@@ -42,8 +46,11 @@ export function compareVersionReferences(a: ParsedVersionReference, b: ParsedVer
   if (order)
     return order
   // stable releases sort after their prereleases
-  if (a.prerelease !== b.prerelease)
-    return a.prerelease ? -1 : 1
+  if (a.prerelease !== b.prerelease) {
+    return a.prerelease
+      ? -1
+      : 1
+  }
   if (a.prerelease) {
     const pa = coerce(a.raw, { includePrerelease: true })
     const pb = coerce(b.raw, { includePrerelease: true })
@@ -92,5 +99,8 @@ export function selectVersionTarget(currentValue: string, versions: string[], mo
     .sort(compareVersionReferences)
 
   const best = candidates.at(-1)
-  return best && { target: formatVersionReference(best, current), resolvedVersion: best.raw }
+  return best && {
+    target: formatVersionReference(best, current),
+    resolvedVersion: best.raw,
+  }
 }

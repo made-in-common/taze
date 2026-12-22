@@ -114,7 +114,10 @@ it('hides fixed header lines when wrapped headers leave no room for the list', (
   const renderer = createSliceRender()
   const first = `❯ ${FIG_CHECK} first`
   renderer.push(
-    { content: 'h'.repeat(30), fixed: true },
+    {
+      content: 'h'.repeat(30),
+      fixed: true,
+    },
     { content: first },
   )
   renderer.render(0)
@@ -138,9 +141,20 @@ describe(sliceRenderLines, () => {
   })
 
   it('budgets wrapped rows and blank lines around the focused dependency', () => {
-    const lines = ['file', '', 'a'.repeat(30), 'b'.repeat(15), '❯ focus', 'next'].map(content => ({ content }))
+    const lines = [
+      'file',
+      '',
+      'a'.repeat(30),
+      'b'.repeat(15),
+      '❯ focus',
+      'next',
+    ].map(content => ({ content }))
 
-    expect(sliceRenderLines(lines, 4, 4, 10).map(line => line.content)).toEqual(['b'.repeat(15), '❯ focus', 'next'])
+    expect(sliceRenderLines(lines, 4, 4, 10).map(line => line.content)).toEqual([
+      'b'.repeat(15),
+      '❯ focus',
+      'next',
+    ])
     expect(sliceRenderLines(lines, 2, 2, 10)).toEqual([lines[2]])
     expect(sliceRenderLines(lines, 0, 4, 10)).toEqual(lines.slice(0, 2))
   })

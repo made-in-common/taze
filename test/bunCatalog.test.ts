@@ -177,8 +177,22 @@ describe('bun catalog write functionality', () => {
       name: 'bun-catalog:default',
       resolved: [
         // testing purpose - simulate updated versions
-        { name: 'react', targetVersion: '^19.2.4', source: 'bun-workspace', update: true, currentVersion: '^19.0.0', diff: 'minor' } as any,
-        { name: 'react-dom', targetVersion: '^19.2.4', source: 'bun-workspace', update: true, currentVersion: '^19.0.0', diff: 'minor' } as any,
+        {
+          name: 'react',
+          targetVersion: '^19.2.4',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^19.0.0',
+          diff: 'minor',
+        } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^19.2.4',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^19.0.0',
+          diff: 'minor',
+        } as any,
       ],
       raw: packageJsonRaw,
       filepath: '/tmp/package.json',
@@ -228,8 +242,22 @@ describe('bun catalog write functionality', () => {
       name: 'bun-catalog:react19',
       resolved: [
         // testing purpose - simulate updated versions
-        { name: 'react', targetVersion: '^19.2.4', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'patch' } as any,
-        { name: 'react-dom', targetVersion: '^19.2.4', source: 'bun-workspace', update: true, currentVersion: '^18.2.0', diff: 'patch' } as any,
+        {
+          name: 'react',
+          targetVersion: '^19.2.4',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'patch',
+        } as any,
+        {
+          name: 'react-dom',
+          targetVersion: '^19.2.4',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^18.2.0',
+          diff: 'patch',
+        } as any,
       ],
       raw: packageJsonRaw,
       filepath: '/tmp/package.json',
@@ -306,7 +334,14 @@ describe('bun catalog write functionality', () => {
     const pkg: BunWorkspaceMeta = {
       name: 'bun-catalog:default',
       resolved: [
-        { name: 'react', targetVersion: '^20.0.0', source: 'bun-workspace', update: true, currentVersion: '^19.2.4', diff: 'major' } as any,
+        {
+          name: 'react',
+          targetVersion: '^20.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^19.2.4',
+          diff: 'major',
+        } as any,
       ],
       raw: packageJsonRaw,
       filepath: '/tmp/package.json',
@@ -339,7 +374,14 @@ describe('bun catalog write functionality', () => {
     const pkg: BunWorkspaceMeta = {
       name: 'bun-catalog:default',
       resolved: [
-        { name: 'react', targetVersion: '^20.0.0', source: 'bun-workspace', update: true, currentVersion: '^19.2.4', diff: 'major' } as any,
+        {
+          name: 'react',
+          targetVersion: '^20.0.0',
+          source: 'bun-workspace',
+          update: true,
+          currentVersion: '^19.2.4',
+          diff: 'major',
+        } as any,
       ],
       raw: packageJsonRaw,
       filepath: '/tmp/nonexistent/package.json',

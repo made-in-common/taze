@@ -40,7 +40,10 @@ export async function getPackageData(name: string, protocol: Protocol = 'npm', c
         : await fetchPackage(name, false, cwd, requestTimeout, retry, fastNpmMetaApiEndpoint)
 
       if (data) {
-        cache[cacheName] = { data, cacheTime: now() }
+        cache[cacheName] = {
+          data,
+          cacheTime: now(),
+        }
         markCacheChanged()
         return data
       }
@@ -68,7 +71,9 @@ export async function getPackageData(name: string, protocol: Protocol = 'npm', c
 }
 
 function getOverrideKey(dep: Pick<RawDep, 'name' | 'source' | 'overrideKey'>): OverrideKey | undefined {
-  return dep.overrideKey || isOverridesSource(dep.source) ? parseOverrideKey(dep.name) : undefined
+  return dep.overrideKey || isOverridesSource(dep.source)
+    ? parseOverrideKey(dep.name)
+    : undefined
 }
 
 export function getVersionOfRange(dep: ResolvedDepChange, range: RangeMode, options: CheckOptions) {
@@ -131,12 +136,16 @@ export function getVersionOfTag(dep: ResolvedDepChange, tag: string, options: Ch
   const filteredVersions = dep.filteredVersions ?? getFilteredVersions(dep, options)
   dep.filteredVersions = filteredVersions
 
-  return filteredVersions.includes(version) ? version : undefined
+  return filteredVersions.includes(version)
+    ? version
+    : undefined
 }
 
 export function getLatestVersionAvailable(dep: ResolvedDepChange, targetVersion: string, options: CheckOptions) {
   const version = getVersionOfRange(dep, 'latest', options)
-  return version && isGreaterThan(version, targetVersion) ? version : undefined
+  return version && isGreaterThan(version, targetVersion)
+    ? version
+    : undefined
 }
 
 export function updateTargetVersion(
@@ -232,7 +241,9 @@ async function resolveNpmDependency(
   // its floor can only narrow what that override accepts. `--peer` opts them
   // in, the same way it opts in the peerDependencies field.
   const isPeerOverride = overrideKey?.dependencyType === 'peer' && !options.peer
-  if (isLocalPackage(raw.currentVersion) || isUrlPackage(raw.currentVersion) || isRemovalOverride || isPeerOverride || !raw.update || !await Promise.resolve(filter(overrideKey ? { ...raw, name: overrideKey.name } : raw)) || mergedMode === 'ignore') {
+  if (isLocalPackage(raw.currentVersion) || isUrlPackage(raw.currentVersion) || isRemovalOverride || isPeerOverride || !raw.update || !await Promise.resolve(filter(overrideKey
+    ? { ...raw, name: overrideKey.name }
+    : raw)) || mergedMode === 'ignore') {
     return {
       ...raw,
       diff: null,
@@ -263,7 +274,9 @@ async function resolveNpmDependency(
   }
   // manage overrides keys (e.g. "foo@1>bar", "bar:peer")
   else if (overrideKey) {
-    resolvedName = dep.name === raw.name ? overrideKey.name : dep.name
+    resolvedName = dep.name === raw.name
+      ? overrideKey.name
+      : dep.name
   }
 
   const pkgData = await getPackageData(resolvedName, dep.protocol, options.cwd, options.requestTimeout, options.retry, options.fastNpmMetaApiEndpoint)

@@ -27,24 +27,31 @@ async function loadNodeVersion(
   const currentVersion = match[1]
   const start = match.index + match[0].indexOf(currentVersion)
 
-  return [{
-    name: relative,
-    private: false,
-    version: currentVersion,
-    type: 'node-version',
-    relative,
-    filepath,
-    // slice around the version token so comments/blank lines/newlines survive
-    raw: { prefix: content.slice(0, start), suffix: content.slice(start + currentVersion.length) },
-    deps: [{
-      name: 'node',
-      currentVersion,
-      source: 'node-version',
-      packageType: 'node',
-      update: shouldUpdate('node'),
-    }],
-    resolved: [],
-  }]
+  return [
+    {
+      name: relative,
+      private: false,
+      version: currentVersion,
+      type: 'node-version',
+      relative,
+      filepath,
+      // slice around the version token so comments/blank lines/newlines survive
+      raw: {
+        prefix: content.slice(0, start),
+        suffix: content.slice(start + currentVersion.length),
+      },
+      deps: [
+        {
+          name: 'node',
+          currentVersion,
+          source: 'node-version',
+          packageType: 'node',
+          update: shouldUpdate('node'),
+        },
+      ],
+      resolved: [],
+    },
+  ]
 }
 
 async function writeNodeVersion(pkg: PackageMeta) {
@@ -63,14 +70,18 @@ export const nodeVersionManifest: Manifest = {
   enabled: options => options.nodeVersion !== false,
   match: filepath => NODE_VERSION_FILE_RE.test(filepath),
   discover: async (options) => {
-    const files = await glob(options.recursive ? ['**/.node-version', '**/.nvmrc'] : ['.node-version', '.nvmrc'], {
+    const files = await glob(options.recursive
+      ? ['**/.node-version', '**/.nvmrc']
+      : ['.node-version', '.nvmrc'], {
       cwd: resolve(options.cwd || process.cwd()),
       ignore: DEFAULT_IGNORE_PATHS.concat(options.ignorePaths || []),
       onlyFiles: true,
       dot: true,
       expandDirectories: false,
     })
-    return [...new Set(files)].sort((a, b) => a.localeCompare(b))
+    return [
+      ...new Set(files),
+    ].sort((a, b) => a.localeCompare(b))
   },
   load: loadNodeVersion,
   write: writeNodeVersion,

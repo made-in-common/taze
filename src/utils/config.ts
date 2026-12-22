@@ -27,8 +27,12 @@ function resolveNameVersionSelectors(pkgName: string, selectors: string[]): true
     if (!trimmed)
       continue
 
-    const versionSeparatorIndex = trimmed.startsWith('/') ? -1 : trimmed.lastIndexOf('@')
-    const name = versionSeparatorIndex > 0 ? trimmed.slice(0, versionSeparatorIndex) : trimmed
+    const versionSeparatorIndex = trimmed.startsWith('/')
+      ? -1
+      : trimmed.lastIndexOf('@')
+    const name = versionSeparatorIndex > 0
+      ? trimmed.slice(0, versionSeparatorIndex)
+      : trimmed
 
     if (!filterToRegex(name).test(pkgName))
       continue

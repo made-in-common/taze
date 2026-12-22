@@ -22,7 +22,12 @@ async function loadYarnWorkspace(
 
   function createYarnWorkspaceEntry(name: string, map: Record<string, string>): YarnWorkspaceMeta {
     const deps: RawDep[] = Object.entries(map)
-      .map(([pkg, version]) => parseDependency({ name: pkg, version, type: 'yarn-workspace', shouldUpdate }))
+      .map(([pkg, version]) => parseDependency({
+        name: pkg,
+        version,
+        type: 'yarn-workspace',
+        shouldUpdate,
+      }))
 
     return {
       name,
@@ -93,7 +98,9 @@ export const yarnWorkspaceManifest: Manifest = {
   match: filepath => filepath.endsWith('.yarnrc.yml'),
   async discover(options) {
     const cwd = resolve(options.cwd || process.cwd())
-    return existsSync(join(cwd, '.yarnrc.yml')) ? ['.yarnrc.yml'] : []
+    return existsSync(join(cwd, '.yarnrc.yml'))
+      ? ['.yarnrc.yml']
+      : []
   },
   load: loadYarnWorkspace,
   write: (pkg, options) => writeYarnWorkspace(pkg as YarnWorkspaceMeta, options),

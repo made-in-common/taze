@@ -39,7 +39,10 @@ export const builtinManifests: Manifest[] = [
  */
 export function getManifests(options: CommonOptions): Manifest[] {
   return options.manifests?.length
-    ? [...options.manifests, ...builtinManifests]
+    ? [
+        ...options.manifests,
+        ...builtinManifests,
+      ]
     : builtinManifests
 }
 
@@ -52,7 +55,9 @@ export async function writePackage(
   options: CommonOptions,
 ) {
   const manifest = getManifests(options).find(m =>
-    Array.isArray(m.type) ? m.type.includes(pkg.type as any) : m.type === pkg.type,
+    Array.isArray(m.type)
+      ? m.type.includes(pkg.type as any)
+      : m.type === pkg.type,
   )
   if (!manifest)
     throw new Error(`Unsupported package type: ${pkg.type}`)
