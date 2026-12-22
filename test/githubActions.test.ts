@@ -143,7 +143,7 @@ describe('github actions loading & resolving', () => {
     }
   })
 
-  it('applies the maturityPeriod cool-down using tag commit dates', async () => {
+  it('applies the maturityPeriod cool-down using tag commit dates and caches commit lookups', async () => {
     // every candidate release is "brand new" -> all rejected by the cool-down
     vi.mocked(fetchCommitDate).mockResolvedValue(new Date().toISOString())
 
@@ -153,6 +153,13 @@ describe('github actions loading & resolving', () => {
 
     expect(fetchCommitDate).toHaveBeenCalled()
     expect(checkout.update).toBe(false)
+
+    // Re-running with the same maturityPeriod reuses cached commit dates without new API calls
+    vi.mocked(fetchCommitDate).mockClear()
+    const second = await CheckPackages({ ...baseOptions, mode: 'major', maturityPeriod: 30 })
+    const checkoutSecond = second.packages.find(p => p.type === 'github-action')!.resolved.find(r => r.name === 'actions/checkout')!
+    expect(checkoutSecond.update).toBe(false)
+    expect(fetchCommitDate).not.toHaveBeenCalled()
   })
 })
 

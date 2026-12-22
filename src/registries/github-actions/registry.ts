@@ -17,6 +17,16 @@ function getGitHubActionData(repo: string, requestTimeout?: number): Promise<Pac
   })
 }
 
+async function getCommitDate(repo: string, sha: string, requestTimeout?: number): Promise<string | undefined> {
+  const data = await getCachedData(`gha-commit:${repo}:${sha}`, async (): Promise<PackageData> => {
+    const date = await fetchCommitDate(repo, sha, requestTimeout)
+    if (!date)
+      return { tags: {}, versions: [], error: 'missing_commit_date' }
+    return { tags: {}, versions: [], time: { [sha]: date } }
+  })
+  return data.time?.[sha]
+}
+
 /**
  * Diff between two GitHub Action references. Tags may be partial (e.g. `v4`),
  * which the semver diff cannot parse directly, so coerce them to full semver
@@ -103,7 +113,7 @@ async function resolveGitHubAction(
         && isVersionInExcludedRanges(coerced, maturityExclude)
       if (!isMaturityExcluded) {
         const sha = pkgData.shaMap?.[picked.resolvedTag]
-        const date = sha ? await fetchCommitDate(info.repo, sha, options.requestTimeout) : undefined
+        const date = sha ? await getCommitDate(info.repo, sha, options.requestTimeout) : undefined
         if (date && new Date(date).getTime() > cutoff) {
           rejectedForMaturity.add(picked.resolvedTag)
           continue
