@@ -1,6 +1,5 @@
 import type { CheckOptions, GlobalPackageMeta, RawDep } from '../../types'
 /* eslint-disable no-console */
-import { existsSync } from 'node:fs'
 import os from 'node:os'
 import process from 'node:process'
 import { getCommand } from '@antfu/ni'
@@ -182,10 +181,10 @@ export async function loadGlobalBunPackage(options: CheckOptions): Promise<Globa
   // project holding the manifest `bun add -g` writes, so read that instead.
   const dir = process.env.BUN_INSTALL_GLOBAL_DIR || join(process.env.BUN_INSTALL || join(os.homedir(), '.bun'), 'install', 'global')
   const filepath = join(dir, 'package.json')
-  if (!existsSync(filepath))
+  const manifest = await readJSON(filepath).catch(() => undefined) as BunManifest | undefined
+  if (!manifest || typeof manifest !== 'object')
     return []
 
-  const manifest = await readJSON(filepath) as BunManifest
   const filter = createDependenciesFilter(options.include, options.exclude)
 
   // `--dev|--optional|--peer` only decide which field records the package, so
@@ -197,12 +196,15 @@ export async function loadGlobalBunPackage(options: CheckOptions): Promise<Globa
     // and whose alias target can be shadowed by a duplicate declaration. Only
     // semver ranges qualify: URLs, git refs, local paths, dist-tags and other
     // protocols keep their declaration, or they would turn into registry packages.
-    const installed = alias || isValidRange(spec)
-      ? await readInstalledPackage(join(dir, 'node_modules', name))
+    const installed: { name?: string, version?: string } | undefined = isValidRange(alias ? alias.version : spec)
+      ? await readJSON(join(dir, 'node_modules', name, 'package.json')).catch(() => undefined)
       : undefined
     // widening a pinned version keeps it from being skipped as locked
-    const version = installed?.version ? `^${installed.version}` : alias?.version
-    const currentVersion = alias && version ? `npm:${installed?.name ?? alias.name}@${version}` : (version || spec)
+    const currentVersion = installed?.version
+      ? alias
+        ? `npm:${installed.name || alias.name}@^${installed.version}`
+        : `^${installed.version}`
+      : spec
     return parseDependency({ name, version: currentVersion, type: 'dependencies', shouldUpdate: filter })
   }))
 
@@ -218,10 +220,6 @@ export async function loadGlobalBunPackage(options: CheckOptions): Promise<Globa
     deps,
     name: c.red`bun` + c.gray.dim` (global) ` + c.gray.dim(dir),
   }]
-}
-
-function readInstalledPackage(dir: string): Promise<{ name?: string, version?: string } | undefined> {
-  return readJSON(join(dir, 'package.json')).catch(() => undefined)
 }
 
 async function loadGlobalNpmPackage(options: CheckOptions): Promise<GlobalPackageMeta[]> {

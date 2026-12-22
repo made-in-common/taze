@@ -5,12 +5,20 @@ import { join } from 'pathe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadGlobalBunPackage } from '../src/commands/check/checkGlobal'
 
+const tempDirs: string[] = []
+
+function makeTempDir(prefix: string): string {
+  const dir = fs.mkdtempSync(join(os.tmpdir(), prefix))
+  tempDirs.push(dir)
+  return dir
+}
+
 /** Lays out a bun global dir (`$BUN_INSTALL/install/global`) and points `BUN_INSTALL` at it. */
 function makeBunGlobal(
   manifest: Record<string, unknown>,
   installed: Record<string, string | { name: string, version: string }> = {},
 ): string {
-  const root = fs.mkdtempSync(join(os.tmpdir(), 'taze-bun-global-'))
+  const root = makeTempDir('taze-bun-global-')
   const dir = join(root, 'install', 'global')
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest), 'utf-8')
@@ -26,6 +34,8 @@ function makeBunGlobal(
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  for (const dir of tempDirs.splice(0))
+    fs.rmSync(dir, { recursive: true, force: true })
 })
 
 const options: CheckOptions = { loglevel: 'silent' }
@@ -106,6 +116,20 @@ describe('loadGlobalBunPackage', () => {
     ])
   })
 
+  it('leaves dist-tag specs untouched even when installed', async () => {
+    makeBunGlobal(
+      { dependencies: { 'is-number': 'latest', 'mynum': 'npm:is-number@latest' } },
+      { 'is-number': '7.0.0', 'mynum': { name: 'is-number', version: '7.0.0' } },
+    )
+
+    const [pkg] = await loadGlobalBunPackage(options)
+
+    expect(pkg.deps.map(d => [d.name, d.currentVersion])).toEqual([
+      ['is-number', 'latest'],
+      ['mynum', 'npm:is-number@latest'],
+    ])
+  })
+
   it('honors BUN_INSTALL_GLOBAL_DIR', async () => {
     const dir = makeBunGlobal({ dependencies: { 'is-number': '1.0.0' } }, { 'is-number': '1.1.2' })
     vi.stubEnv('BUN_INSTALL_GLOBAL_DIR', dir)
@@ -117,8 +141,15 @@ describe('loadGlobalBunPackage', () => {
   })
 
   it('returns nothing when there is no global manifest', async () => {
-    vi.stubEnv('BUN_INSTALL', fs.mkdtempSync(join(os.tmpdir(), 'taze-bun-global-empty-')))
+    vi.stubEnv('BUN_INSTALL', makeTempDir('taze-bun-global-empty-'))
     vi.stubEnv('BUN_INSTALL_GLOBAL_DIR', '')
+
+    expect(await loadGlobalBunPackage(options)).toEqual([])
+  })
+
+  it('returns nothing when the global manifest is malformed', async () => {
+    const dir = makeBunGlobal({})
+    fs.writeFileSync(join(dir, 'package.json'), '{not json', 'utf-8')
 
     expect(await loadGlobalBunPackage(options)).toEqual([])
   })
