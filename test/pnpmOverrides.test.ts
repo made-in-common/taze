@@ -92,7 +92,8 @@ it('applies dependency filters to the package an overrides key points at', async
     mode: 'major',
     write: false,
     force: true,
-    exclude: ['react'],
+    peer: true,
+    exclude: ['react', 'esbuild'],
   }
 
   const { packages } = await CheckPackages(options, {})
@@ -103,7 +104,7 @@ it('applies dependency filters to the package an overrides key points at', async
   ).toStrictEqual({
     'react:peer': [false, '^18.0.0'],
     '@types/node:prod': [true, '^24.0.0'],
-    'vite@5>esbuild:optional': [true, '^0.21.0'],
+    'vite@5>esbuild:optional': [false, '^0.20.0'],
     'vue:peer': [false, '*'],
     'stylelint:optional': [false, '-'],
   })

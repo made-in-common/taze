@@ -40,7 +40,7 @@ export interface OverrideKey {
 export function parseOverrideKey(input: string): OverrideKey {
   // pnpm trims the parent and the target separately, so a space after `>` is
   // not part of the package name.
-  const target = input.trim().split(overridesTargetSeparator).pop()?.trim() ?? input.trim()
+  const target = input.trim().split(overridesTargetSeparator).pop()!.trim()
   const dependencyType = dependencyTypeSuffix.exec(target)
   const selector = dependencyType ? target.slice(0, -dependencyType[0].length) : target
   // The first `@` after the initial character opens the selector version, so a
@@ -50,12 +50,4 @@ export function parseOverrideKey(input: string): OverrideKey {
     name: versionIndex === -1 ? selector : selector.slice(0, versionIndex),
     dependencyType: dependencyType?.[1] as OverrideKey['dependencyType'],
   }
-}
-
-/**
- * The package name an overrides key applies to, without selector versions or
- * the dependency-type suffix.
- */
-export function parseOverridePackageName(input: string): string {
-  return parseOverrideKey(input).name
 }

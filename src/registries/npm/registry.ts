@@ -3,7 +3,7 @@ import type { OverrideKey } from '../../utils/package'
 import process from 'node:process'
 import { findMinimumForRange, isGreaterThan, isLessThan, normalize, satisfies } from 'verkit'
 import { getExcludeVersionRanges, getMaturityPeriodExcludeRanges, isVersionInExcludedRanges } from '../../utils/config'
-import { isOverridesSource, parseOverrideKey, parseOverridePackageName, parseYarnPackagePath } from '../../utils/package'
+import { isOverridesSource, parseOverrideKey, parseYarnPackagePath } from '../../utils/package'
 import { fetchJsrPackageMeta, fetchPackage } from '../../utils/packument'
 import { filterDeprecatedVersions, filterVersionsByMaturityPeriod, getMaxSatisfying, getPrefixedVersion } from '../../utils/versions'
 import { cache, cacheTTL, debug, inflightRequests, markCacheChanged, now, ttl } from '../cache'
@@ -67,21 +67,8 @@ export async function getPackageData(name: string, protocol: Protocol = 'npm', c
   }
 }
 
-function isOverridesKey(dep: Pick<RawDep, 'source' | 'overrideKey'>): boolean {
-  return dep.overrideKey === true || isOverridesSource(dep.source)
-}
-
 function getOverrideKey(dep: Pick<RawDep, 'name' | 'source' | 'overrideKey'>): OverrideKey | undefined {
-  return isOverridesKey(dep) ? parseOverrideKey(dep.name) : undefined
-}
-
-/**
- * The package a dependency points at. Overrides keys carry selectors rather
- * than names, and every package level policy (per-package mode, include /
- * exclude, version exclusions) has to match the package, not the key.
- */
-function getPackageName(dep: Pick<RawDep, 'name' | 'source' | 'overrideKey'>): string {
-  return getOverrideKey(dep)?.name ?? dep.name
+  return dep.overrideKey || isOverridesSource(dep.source) ? parseOverrideKey(dep.name) : undefined
 }
 
 export function getVersionOfRange(dep: ResolvedDepChange, range: RangeMode, options: CheckOptions) {
@@ -107,7 +94,8 @@ function getFilteredVersions(dep: ResolvedDepChange, options: CheckOptions) {
 
   // `--exclude typescript@7` (or `typescript@^7||^8`) excludes only the matching versions,
   // leaving the rest of the package's versions (e.g. v6) available for updates/interactive mode.
-  const excludeVersionRanges = getExcludeVersionRanges(getPackageName(dep), options)
+  const packageName = getOverrideKey(dep)?.name ?? dep.name
+  const excludeVersionRanges = getExcludeVersionRanges(packageName, options)
   if (excludeVersionRanges === true) {
     filteredVersions = []
   }
@@ -115,7 +103,7 @@ function getFilteredVersions(dep: ResolvedDepChange, options: CheckOptions) {
     filteredVersions = filteredVersions.filter(version => !isVersionInExcludedRanges(version, excludeVersionRanges))
   }
 
-  const maturityPeriodExclude = getMaturityPeriodExcludeRanges(getPackageName(dep), options)
+  const maturityPeriodExclude = getMaturityPeriodExcludeRanges(packageName, options)
   if (options.maturityPeriod && options.maturityPeriod > 0 && maturityPeriodExclude !== true) {
     const maturityCandidates = filteredVersions
     filteredVersions = filterVersionsByMaturityPeriod(maturityCandidates, time, options.maturityPeriod)
@@ -239,12 +227,12 @@ async function resolveNpmDependency(
   const overrideKey = getOverrideKey(dep)
   const mergedMode = mergeMode(overrideKey?.name ?? dep.name, options)
   // `-` removes an entry in pnpm overrides; it is not a version range
-  const isRemovalOverride = raw.currentVersion.trim() === '-'
+  const isRemovalOverride = Boolean(overrideKey) && raw.currentVersion.trim() === '-'
   // A `:peer` override replaces the range another package declares, so raising
   // its floor can only narrow what that override accepts. `--peer` opts them
   // in, the same way it opts in the peerDependencies field.
   const isPeerOverride = overrideKey?.dependencyType === 'peer' && !options.peer
-  if (isLocalPackage(raw.currentVersion) || isUrlPackage(raw.currentVersion) || isRemovalOverride || isPeerOverride || !raw.update || !await Promise.resolve(filter({ ...raw, name: overrideKey?.name ?? raw.name })) || mergedMode === 'ignore') {
+  if (isLocalPackage(raw.currentVersion) || isUrlPackage(raw.currentVersion) || isRemovalOverride || isPeerOverride || !raw.update || !await Promise.resolve(filter(overrideKey ? { ...raw, name: overrideKey.name } : raw)) || mergedMode === 'ignore') {
     return {
       ...raw,
       diff: null,
@@ -275,7 +263,7 @@ async function resolveNpmDependency(
   }
   // manage overrides keys (e.g. "foo@1>bar", "bar:peer")
   else if (overrideKey) {
-    resolvedName = parseOverridePackageName(dep.name)
+    resolvedName = dep.name === raw.name ? overrideKey.name : dep.name
   }
 
   const pkgData = await getPackageData(resolvedName, dep.protocol, options.cwd, options.requestTimeout, options.retry, options.fastNpmMetaApiEndpoint)
@@ -349,9 +337,7 @@ async function resolveNpmDependency(
       }
     }
   }
-  catch {
-    // node compatibility info is best-effort and never blocks an update
-  }
+  catch {}
 
   if (err) {
     dep.diff = 'error'

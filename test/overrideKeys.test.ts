@@ -1,35 +1,35 @@
 import { expect, it } from 'vitest'
-import { parseOverrideKey, parseOverridePackageName } from '../src/utils/package'
+import { parseOverrideKey } from '../src/utils/package'
 
 // pnpm override key grammar:
 //   override-key = [package-selector ">"] package-selector [dependency-type]
 //   dependency-type = ":prod" / ":optional" / ":peer"
 // https://pnpm.io/settings/dependency-resolution#override-key-syntax
 it('parses the target package out of an overrides key', () => {
-  expect(parseOverridePackageName('vue')).toBe('vue')
-  expect(parseOverridePackageName('@types/node')).toBe('@types/node')
-  expect(parseOverridePackageName('vue:peer')).toBe('vue')
-  expect(parseOverridePackageName('@types/node:peer')).toBe('@types/node')
-  expect(parseOverridePackageName('@scope/*:optional')).toBe('@scope/*')
-  expect(parseOverridePackageName('stylelint:prod')).toBe('stylelint')
+  expect(parseOverrideKey('vue').name).toBe('vue')
+  expect(parseOverrideKey('@types/node').name).toBe('@types/node')
+  expect(parseOverrideKey('vue:peer').name).toBe('vue')
+  expect(parseOverrideKey('@types/node:peer').name).toBe('@types/node')
+  expect(parseOverrideKey('@scope/*:optional').name).toBe('@scope/*')
+  expect(parseOverrideKey('stylelint:prod').name).toBe('stylelint')
 })
 
 it('parses nested overrides keys', () => {
-  expect(parseOverridePackageName('vite@5>esbuild')).toBe('esbuild')
-  expect(parseOverridePackageName('react-dom>react:peer')).toBe('react')
-  expect(parseOverridePackageName('top@>=1>leaf:peer')).toBe('leaf')
+  expect(parseOverrideKey('vite@5>esbuild').name).toBe('esbuild')
+  expect(parseOverrideKey('react-dom>react:peer').name).toBe('react')
+  expect(parseOverrideKey('top@>=1>leaf:peer').name).toBe('leaf')
 })
 
 // A key's version specifier limits which parents the override applies to. It is
 // not the package to look up, and the registry would filter candidate versions
 // by it (`vue@^2` only returns 2.x).
 it('drops the selector version', () => {
-  expect(parseOverridePackageName('vue@^2:peer')).toBe('vue')
-  expect(parseOverridePackageName('foo@^1.0.0>bar@2')).toBe('bar')
-  expect(parseOverridePackageName('typescript@5.0.0')).toBe('typescript')
-  expect(parseOverridePackageName('typescript@>=4.0.0 <5.0.0')).toBe('typescript')
-  expect(parseOverridePackageName('@foo/bar@1.0.0')).toBe('@foo/bar')
-  expect(parseOverridePackageName('leaf@')).toBe('leaf')
+  expect(parseOverrideKey('vue@^2:peer').name).toBe('vue')
+  expect(parseOverrideKey('foo@^1.0.0>bar@2').name).toBe('bar')
+  expect(parseOverrideKey('typescript@5.0.0').name).toBe('typescript')
+  expect(parseOverrideKey('typescript@>=4.0.0 <5.0.0').name).toBe('typescript')
+  expect(parseOverrideKey('@foo/bar@1.0.0').name).toBe('@foo/bar')
+  expect(parseOverrideKey('leaf@').name).toBe('leaf')
 })
 
 it('reports the dependency type an overrides key is limited to', () => {

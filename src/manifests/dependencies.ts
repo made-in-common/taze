@@ -1,5 +1,5 @@
 import type { DepType, PackageType, RawDep, ResolvedDepChange } from '../types'
-import { isOverridesSource, parseOverridePackageName } from '../utils/package'
+import { isOverridesSource, parseOverrideKey } from '../utils/package'
 
 interface FlattenPkgData { [key: string]: { version: string, parents: string[] } }
 
@@ -32,10 +32,9 @@ export function parseDependencies(
   pkg: any,
   type: DepType,
   shouldUpdate: (name: string) => boolean,
-  overrideKey = false,
 ): RawDep[] {
   return Object.entries(getByPath(pkg, type) || {})
-    .map(([name, { version, parents }]) => parseDependency({ name, version, type, shouldUpdate, parents, overrideKey }))
+    .map(([name, { version, parents }]) => parseDependency({ name, version, type, shouldUpdate, parents }))
 }
 
 export function parseDependency({
@@ -65,7 +64,7 @@ export function parseDependency({
   // Overrides keys are not package names. `update` is decided by the include /
   // exclude filters, so it has to see the package the key points at.
   const packageName = overrideKey || isOverridesSource(type)
-    ? parseOverridePackageName(name)
+    ? parseOverrideKey(name).name
     : name
   const dep: RawDep = {
     name,
