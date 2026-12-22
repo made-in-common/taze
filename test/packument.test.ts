@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveDependency } from '../src/registries'
 import { createResolveRunCache, resolveCacheContext } from '../src/utils/context'
 import { fetchJsrPackageMeta, fetchPackage, fetchPackagesBatch, resolveDefaultRegistrySpecs } from '../src/utils/packument'
@@ -190,6 +190,87 @@ it('drops yanked versions from JSR metadata', async () => {
   await expect(fetchJsrPackageMeta('@std/cli')).resolves.toEqual({
     versions: ['1.0.0', '1.0.2'],
     tags: { latest: '1.0.2' },
+    time: {},
+  })
+})
+
+it('applies the maturity period to JSR versions', async () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      scope: 'std',
+      name: 'cli',
+      latest: '1.0.32',
+      versions: {
+        '1.0.0': {
+          createdAt: daysAgo(300),
+        },
+        '1.0.31': {
+          createdAt: daysAgo(30),
+        },
+        '1.0.32': {
+          createdAt: daysAgo(1),
+        },
+      },
+    }),
+  })
+
+  const resolved = await resolveDependency({
+    name: '@std/cli',
+    currentVersion: 'jsr:^1.0.0',
+    source: 'dependencies',
+    packageType: 'jsr',
+    update: true,
+  }, { mode: 'default', maturityPeriod: 7, force: true })
+
+  expect(resolved.targetVersion).toBe('^1.0.31')
+})
+
+describe('jsr versions out of semver order', () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+  // jsr.io's meta.json keys are not sorted, e.g. @std/path ends with 0.202.0.
+  // Each test uses its own package, since resolved metadata is cached by name.
+  const resolve = (name: string, versions: Record<string, number>, latest: string, mode: 'newest' | 'latest', maturityPeriod?: number) => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        latest,
+        versions: Object.fromEntries(Object.entries(versions).map(([version, days]) => [
+          version,
+          {
+            createdAt: daysAgo(days),
+          },
+        ])),
+      }),
+    })
+    return resolveDependency({
+      name,
+      currentVersion: 'jsr:^1.0.0',
+      source: 'dependencies',
+      packageType: 'jsr',
+      update: true,
+    }, { mode, maturityPeriod, force: true })
+  }
+
+  it('newest picks the highest version', async () => {
+    const resolved = await resolve('@std/path', {
+      '1.1.6': 1,
+      '1.1.5': 30,
+      '1.0.9': 200,
+      '0.202.0': 400,
+    }, '1.1.6', 'newest')
+    expect(resolved.targetVersion).toBe('^1.1.6')
+  })
+
+  it('latest picks the highest mature version when latest is too new', async () => {
+    const resolved = await resolve('@std/fs', {
+      '1.0.24': 1,
+      '1.0.23': 30,
+      '1.0.9': 200,
+      '0.229.2': 400,
+    }, '1.0.24', 'latest', 7)
+    expect(resolved.targetVersion).toBe('^1.0.23')
   })
 })
 

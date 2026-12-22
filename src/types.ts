@@ -159,6 +159,7 @@ export interface JsrPackageMeta {
 
 export interface JsrPackageVersionMeta {
   yanked?: boolean
+  createdAt?: string
 }
 
 export interface ResolvedDepChange extends RawDep {
