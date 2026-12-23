@@ -39,3 +39,33 @@ it('keeps the in-range target of a provenance downgrade, unchecked', async () =>
   expect(dep.provenanceDowngraded).toBe(true)
   expect(dep.update).toBe(false)
 })
+
+it('keeps the target when the version list is empty', async () => {
+  const dep = {
+    name: 'actions/checkout',
+    currentVersion: 'v4',
+    source: 'github-actions',
+    packageType: 'github-actions',
+    update: true,
+    targetVersion: 'v5',
+    diff: 'major',
+    provenanceDowngraded: false,
+    pkgData: {
+      tags: { latest: 'v5' },
+      versions: ['v4', 'v5'],
+    },
+  } as ResolvedDepChange
+
+  vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+  const pkg = {
+    resolved: [dep],
+  } as unknown as PackageMeta
+  const result = promptInteractive([pkg], { timediff: false } as CheckOptions)
+  process.stdin.emit('keypress', '', { name: 'right' })
+  process.stdin.emit('keypress', '', { name: 'return' })
+  process.stdin.emit('keypress', '', { name: 'return' })
+  await result
+
+  expect(dep.targetVersion).toBe('v5')
+  expect(dep.update).toBe(true)
+})

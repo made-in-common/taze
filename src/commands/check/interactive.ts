@@ -235,7 +235,9 @@ export async function promptInteractive(pkgs: PackageMeta[], options: CheckOptio
           case 'right':
           case 'h':
           case 'l':
-            updateTargetVersion(dep, versions[index].version, undefined, options.includeLocked)
+            // The list can be empty, e.g. for GitHub Actions
+            if (versions[index])
+              updateTargetVersion(dep, versions[index].version, undefined, options.includeLocked)
 
             // Order may have changed so we need to sort to keep navigation
             // in sync with the rendering.
