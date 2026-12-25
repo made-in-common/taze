@@ -72,6 +72,11 @@
       "description": "Force fetching from the registry, bypassing the cache.",
       "default": false
     },
+    "fastNpmMetaApiEndpoint": {
+      "type": "string",
+      "description": "API endpoint for fetching npm package metadata via `fast-npm-meta`.",
+      "default": "https://npm.antfu.dev/"
+    },
     "peer": {
       "type": "boolean",
       "description": "Include peerDependencies and `:peer` overrides in the update process."
@@ -99,12 +104,12 @@
       "description": "Override bumping mode for specific dependencies. Keys are package names; values are the mode to use (or `\"ignore\"` to skip).",
       "additionalProperties": {
         "type": "string",
-        "enum": ["major", "minor", "patch", "latest", "newest", "next", "ignore"]
+        "enum": ["major", "minor", "patch", "latest", "newest", "stable", "next", "ignore"]
       }
     },
     "mode": {
       "type": "string",
-      "enum": ["default", "major", "minor", "patch", "latest", "newest", "next"],
+      "enum": ["default", "major", "minor", "patch", "latest", "newest", "stable", "next"],
       "description": "Update mode (version range to check).",
       "default": "default"
     },
@@ -193,6 +198,47 @@
       "minimum": 1,
       "description": "Request timeout in milliseconds when fetching package metadata.",
       "default": 5000
+    },
+    "retry": {
+      "description": "Retry behavior when fetching package metadata fails. Set a number for the retry count, false to disable retries, or an object for fine-grained control.",
+      "default": 4,
+      "anyOf": [
+        { "type": "integer", "minimum": 0 },
+        { "const": false },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "retries": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of retries."
+            },
+            "factor": {
+              "type": "number",
+              "minimum": 0,
+              "default": 2,
+              "description": "Exponential backoff factor between retries."
+            },
+            "minTimeout": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1000,
+              "description": "Milliseconds before starting the first retry."
+            },
+            "maxTimeout": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Maximum milliseconds between two retries. Unlimited by default."
+            },
+            "randomize": {
+              "type": "boolean",
+              "default": false,
+              "description": "Randomize retry timeouts by a factor between 1 and 2."
+            }
+          }
+        }
+      ]
     },
     "githubActions": {
       "description": "Check and update GitHub Actions referenced in .github/workflows/*.yml and composite action.yml files. Auto-enabled when a .github/workflows directory exists. Set to false to opt out, or pass an object to configure the behavior.",
