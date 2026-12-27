@@ -1,12 +1,18 @@
-import type { CheckOptions } from '../src/types'
+import type { Document } from 'yaml'
+import type { CheckOptions, GitHubActionMeta, GitHubActionStyle } from '../src/types'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CheckPackages } from '../src'
+import { parseDocument } from 'yaml'
+import { CheckPackages, writePackage } from '../src'
 import { fetchCommitDate } from '../src/utils/github'
 
 // capture writes instead of touching the fixture on disk
 let output: string | undefined
 let writtenPath: string | undefined
+let writeError: Error | undefined
 
 vi.mock('node:fs/promises', async (importActual) => {
   const actual = await importActual<typeof import('node:fs/promises')>()
@@ -14,6 +20,8 @@ vi.mock('node:fs/promises', async (importActual) => {
     ...actual,
     default: actual,
     writeFile(path: string, data: string) {
+      if (writeError)
+        return Promise.reject(writeError)
       writtenPath = path
       output = data
       return Promise.resolve()
@@ -72,6 +80,7 @@ const baseOptions: CheckOptions = {
 beforeEach(() => {
   output = undefined
   writtenPath = undefined
+  writeError = undefined
   vi.clearAllMocks()
 })
 
@@ -260,5 +269,218 @@ describe('github actions writing', () => {
     // the previously sha-pinned cache action becomes a plain tag ref
     expect(output).toContain('uses: actions/cache@v4.0.0')
     expect(output).not.toContain(`actions/cache@${SHA['actions/cache']['v4.0.0']}`)
+  })
+})
+
+describe('github actions in-place edits', () => {
+  const OLD = '1111111111111111111111111111111111111111'
+  const NEW = SHA['actions/checkout'].v4
+
+  async function check(content: string, style: GitHubActionStyle, write: boolean, file = '.github/workflows/ci.yml') {
+    const cwd = mkdtempSync(join(tmpdir(), 'taze-github-actions-'))
+    mkdirSync(dirname(join(cwd, file)), { recursive: true })
+    writeFileSync(join(cwd, file), content)
+    const { packages } = await CheckPackages({
+      ...baseOptions,
+      cwd,
+      mode: 'major',
+      write,
+      githubActions: { style },
+    })
+    rmSync(cwd, { recursive: true, force: true })
+    return packages[0] as GitHubActionMeta
+  }
+
+  async function update(content: string, style: GitHubActionStyle = 'auto', file?: string) {
+    await check(content, style, true, file)
+    return output
+  }
+
+  it('leaves the rest of a workflow as written', async () => {
+    const workflow = (ref: string) => `on:
+  push:
+    branches: [main]
+  # manual runs
+
+  workflow_dispatch:
+
+jobs:
+    build:
+        steps:
+        -   uses: actions/checkout@${ref}
+        -   run:   echo "hello"
+        -   uses: actions/checkout@${ref}`
+
+    expect(await update(workflow('v3'))).toBe(workflow('v4'))
+  })
+
+  it('leaves the rest of a composite action as written', async () => {
+    const action = (ref: string) => `runs:
+  using: composite
+  steps: [ {uses: actions/checkout@${ref}} ]
+`
+    expect(await update(action('v3'), 'auto', 'action.yml')).toBe(action('v4'))
+  })
+
+  it('keeps CRLF line endings and a BOM', async () => {
+    expect(await update('\uFEFFsteps:\r\n  - uses: actions/checkout@v3\r\n  - run: a\r\n'))
+      .toBe('\uFEFFsteps:\r\n  - uses: actions/checkout@v4\r\n  - run: a\r\n')
+  })
+
+  it.each([
+    ['single quotes', `'actions/checkout@v3'`, `'actions/checkout@v4'`],
+    ['double quotes', `"actions/checkout@v3"`, `"actions/checkout@v4"`],
+    ['a plain subpath with a comma', 'actions/checkout/a,b@v3', 'actions/checkout/a,b@v4'],
+    ['an anchor', '&co actions/checkout@v3\n  - uses: *co', '&co actions/checkout@v4\n  - uses: *co'],
+    ['a block scalar', '>\n      actions/checkout@v3\n', '>\n      actions/checkout@v4\n'],
+    ['an unrelated comment', 'actions/checkout@v3\t# zizmor: ignore[artipacked]', 'actions/checkout@v4\t# zizmor: ignore[artipacked]'],
+    ['a comment mentioning a version', 'actions/checkout@v3 # upstream v1.9.0', 'actions/checkout@v4 # upstream v1.9.0'],
+    ['a comment starting with a version', 'actions/checkout@v3 # v3 needs node 16', 'actions/checkout@v4 # v3 needs node 16'],
+    ['a version followed by a # without a space', 'actions/checkout@v3 # v3.5.0# note', 'actions/checkout@v4 # v3.5.0# note'],
+    ['a comment on the next line', 'actions/checkout@v3\n      # note', 'actions/checkout@v4\n      # note'],
+    ['a version on a line of its own', 'actions/checkout@v3\n    # 16.4', 'actions/checkout@v4\n    # 16.4'],
+    ['a line separator in a block scalar comment', '>- # v3\u2028x\n      actions/checkout@v3', '>- # v3\u2028x\n      actions/checkout@v4'],
+  ])('keeps %s', async (_, before, after) => {
+    expect(await update(`steps:\n  - uses: ${before}`)).toBe(`steps:\n  - uses: ${after}`)
+  })
+
+  it.each([
+    ['a version', 'actions/checkout@v3 # v3.5.0', 'actions/checkout@v4'],
+    ['a version without a v', 'actions/checkout@v3 # 3.5.0', 'actions/checkout@v4'],
+    ['a version and a non-breaking space', `'actions/checkout@v3' # v3.5.0\u00A0`, `'actions/checkout@v4'`],
+    ['two versions', 'actions/checkout@v3 # v3 # v3.5.0', 'actions/checkout@v4'],
+    ['only the version', `actions/checkout@${OLD} # v3 # zizmor: ignore[artipacked]`, `actions/checkout@v4 # zizmor: ignore[artipacked]`],
+    ['text with the version of a former sha', `actions/checkout@${OLD} # pinned v3 (LTS)`, `actions/checkout@v4`],
+  ])('drops %s from the comment of a tag', async (_, before, after) => {
+    expect(await update(`steps:\n  - uses: ${before}`, 'tag')).toBe(`steps:\n  - uses: ${after}`)
+  })
+
+  it.each([
+    ['replaces text with the version', `actions/checkout@${OLD} # pinned v3 (LTS)`, `actions/checkout@${NEW} # v4`],
+    ['keeps the spacing of the comment', `actions/checkout@${OLD}  #v3`, `actions/checkout@${NEW}  #v4`],
+    ['adds the version before a comment with an old one below', 'actions/checkout@v3 # note\n      # v3.5.0', `actions/checkout@${NEW} # v4 # note`],
+    ['refreshes the version before another comment', `actions/checkout@${OLD} # v3 # zizmor: ignore[artipacked]`, `actions/checkout@${NEW} # v4 # zizmor: ignore[artipacked]`],
+    ['refreshes the version after another comment', `actions/checkout@${OLD} # since v2 # v3`, `actions/checkout@${NEW} # v4 # since v2`],
+    ['refreshes the version of a former tag', 'actions/checkout@v3 # v3.5.0', `actions/checkout@${NEW} # v4`],
+    ['adds the version before another comment', 'actions/checkout@v3 # zizmor: ignore[artipacked]', `actions/checkout@${NEW} # v4 # zizmor: ignore[artipacked]`],
+    ['refreshes the header of a block scalar', `|- # v3\n      actions/checkout@${OLD}\n`, `|- # v4\n      actions/checkout@${NEW}\n`],
+    ['adds the version to the header of a block scalar', '>\n      actions/checkout@v3\n', `> # v4\n      actions/checkout@${NEW}\n`],
+  ])('%s of a sha', async (_, before, after) => {
+    expect(await update(`steps:\n  - uses: ${before}`, 'sha')).toBe(`steps:\n  - uses: ${after}`)
+  })
+
+  it.each([
+    ['before the next key', '{ uses: actions/checkout@v3, with: { a: 1 } }', `{ uses: actions/checkout@${NEW} # v4\n      , with: { a: 1 } }`],
+    ['before the closing brace', '{ uses: actions/checkout@v3 }', `{ uses: actions/checkout@${NEW} # v4\n      }`],
+    ['before a trailing comma', '{ uses: actions/checkout@v3, }', `{ uses: actions/checkout@${NEW} # v4\n      , }`],
+    ['before a comma on the next line', '{ uses: actions/checkout@v3\n    , with: { a: 1 } }', `{ uses: actions/checkout@${NEW} # v4\n    , with: { a: 1 } }`],
+    ['with a CRLF line break', '{ uses: actions/checkout@v3 }\r', `{ uses: actions/checkout@${NEW} # v4\r\n      }\r`],
+    ['in place of one with a line separator', `{ uses: actions/checkout@${OLD}, # v3\u2028x\n      with: { a: 1 } }`, `{ uses: actions/checkout@${NEW}, # v4\n      with: { a: 1 } }`],
+    ['in place of an old one', `{ uses: actions/checkout@${OLD}, # v3\n      with: { a: 1 } }`, `{ uses: actions/checkout@${NEW}, # v4\n      with: { a: 1 } }`],
+  ])('writes the version comment in a flow mapping %s', async (_, before, after) => {
+    expect(await update(`steps:\n  - ${before}\n`, 'sha')).toBe(`steps:\n  - ${after}\n`)
+  })
+
+  it.each([
+    ['refreshed', 'sha', `actions/checkout@${OLD} # v3`],
+    ['added', 'sha', 'actions/checkout@v3'],
+    ['added before another one', 'sha', 'actions/checkout@v3 # note\n      # more'],
+    ['added to a block scalar', 'sha', '>-\n      actions/checkout@v3'],
+    ['dropped', 'tag', `actions/checkout@${OLD} # v3`],
+    ['dropped before another one', 'tag', `actions/checkout@${OLD} # v3 # note`],
+    ['unrelated', 'tag', 'actions/checkout@v3 # note'],
+  ] as const)('has the written comment in the document: %s', async (_, style, before) => {
+    const pkg = await check(`steps:\n  - uses: ${before}`, style, true)
+    const uses = (doc: Document) => doc.getIn(['steps', 0, 'uses'], true)
+    expect(uses(pkg.yamlDocument)).toEqual(uses(parseDocument(output!)))
+  })
+
+  describe('writing a package again', () => {
+    const steps = (uses: string) => `steps:\n  - uses: ${uses}\n  - uses: actions/setup-node@v4.0.0\n`
+
+    // write only the updates of one action
+    async function write(pkg: GitHubActionMeta, style: GitHubActionStyle, name: string) {
+      for (const dep of pkg.resolved)
+        dep.update = dep.name === name
+      await writePackage(pkg, {
+        githubActions: { style },
+      })
+      return output
+    }
+
+    it.each([
+      ['of the same length', 'tag', 'actions/checkout@v3'],
+      ['that got longer', 'sha', 'actions/checkout@v3'],
+      ['that got shorter', 'tag', `actions/checkout@${OLD} # v3`],
+      ['in a block scalar', 'sha', '>-\n      actions/checkout@v3'],
+      ['after a local action', 'tag', './local\n  - uses: actions/checkout@v3'],
+      ['of an action used twice', 'tag', 'actions/checkout@v3\n  - uses: actions/checkout@v3'],
+    ] as const)('keeps an earlier update %s', async (_, style, uses) => {
+      const all = await update(steps(uses), style)
+      const pkg = await check(steps(uses), style, false)
+      await write(pkg, style, 'actions/checkout')
+      expect(await write(pkg, style, 'actions/setup-node')).toBe(all)
+    })
+
+    it('keeps an earlier update of a copied package', async () => {
+      const pkg = await check(steps('actions/checkout@v3'), 'tag', false)
+      const copy = { ...pkg }
+      await write(copy, 'tag', 'actions/checkout')
+      expect(await write(pkg, 'tag', 'actions/setup-node'))
+        .toBe('steps:\n  - uses: actions/checkout@v4\n  - uses: actions/setup-node@v4.1.0\n')
+    })
+
+    it.each([
+      ['a pinned action', 'sha', 'uses: actions/checkout@v3 # note'],
+      ['a former sha', 'tag', `uses: actions/checkout@${OLD} # v3 # note`],
+      ['a flow mapping', 'sha', '{ uses: actions/checkout@v3, with: { a: 1 } }'],
+      ['a comma without its former comment', 'tag', `{ uses: actions/checkout@${OLD}, # v3\n      with: { a: 1 } }`],
+    ] as const)('changes nothing in %s', async (_, style, step) => {
+      const pkg = await check(`steps:\n  - ${step}\n`, style, true)
+      const first = output
+      expect(await write(pkg, style, 'actions/checkout')).toBe(first)
+    })
+
+    it('can go back to the original version', async () => {
+      const pkg = await check('steps:\n  - uses: actions/checkout@v3\n', 'tag', false)
+      await write(pkg, 'tag', 'actions/checkout')
+      pkg.resolved[0].targetVersion = 'v3'
+      expect(await write(pkg, 'tag', 'actions/checkout')).toBe('steps:\n  - uses: actions/checkout@v3\n')
+    })
+
+    it('writes again when the file was restored', async () => {
+      const pkg = await check(steps('actions/checkout@v3'), 'tag', true)
+      const first = output
+      output = undefined
+      expect(await write(pkg, 'tag', 'actions/checkout')).toBe(first)
+    })
+
+    it('ignores a replaced document without updates', async () => {
+      const pkg = await check(steps('actions/checkout@v3'), 'tag', false)
+      pkg.yamlDocument = parseDocument(steps('actions/checkout@v3'))
+      expect(await write(pkg, 'tag', 'none')).toBeUndefined()
+    })
+
+    it('refuses a package with a replaced document', async () => {
+      const pkg = await check(steps('actions/checkout@v3'), 'tag', false)
+      pkg.yamlDocument = parseDocument(steps('actions/checkout@v3'))
+      await expect(write(pkg, 'tag', 'actions/checkout')).rejects.toThrow('not loaded from a file')
+    })
+
+    it('leaves out the updates of a failed write', async () => {
+      const pkg = await check(steps('actions/checkout@v3'), 'tag', false)
+      writeError = new Error('EACCES')
+      await expect(write(pkg, 'tag', 'actions/checkout')).rejects.toThrow('EACCES')
+      writeError = undefined
+      expect(await write(pkg, 'tag', 'actions/setup-node'))
+        .toBe('steps:\n  - uses: actions/checkout@v3\n  - uses: actions/setup-node@v4.1.0\n')
+    })
+
+    it('leaves the document as it was after a failed write', async () => {
+      const pkg = await check(`steps:\n  - uses: actions/checkout@${OLD} # v3\n`, 'sha', false)
+      writeError = new Error('EACCES')
+      await expect(write(pkg, 'sha', 'actions/checkout')).rejects.toThrow('EACCES')
+      expect(pkg.yamlDocument.getIn(['steps', 0, 'uses'], true)).toMatchObject({ value: `actions/checkout@${OLD}`, comment: ' v3' })
+    })
   })
 })
