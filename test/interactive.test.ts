@@ -1,11 +1,39 @@
 import type { CheckOptions, PackageMeta, ResolvedDepChange } from '../src/types'
 import process from 'node:process'
+import { stripVTControlCharacters } from 'node:util'
+import c from 'ansis'
 import { afterEach, expect, it, vi } from 'vitest'
 import { promptInteractive } from '../src/commands/check/interactive'
+import { renderChanges } from '../src/commands/check/render'
 import { updateTargetVersion } from '../src/registries/npm/registry'
+import { FIG_CHECK, FIG_POINTER, FIG_UNCHECK } from '../src/render'
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+it.each([true, false])('highlights only the focused dependency, independently of check state (group: %s)', (group) => {
+  const resolved = ['first', 'second'].map(name => ({
+    name,
+    source: 'dependencies',
+    currentVersion: '1.0.0',
+    targetVersion: '1.1.0',
+    diff: 'minor',
+    update: true,
+  } as ResolvedDepChange))
+  const pkg = { name: 'example', resolved } as PackageMeta
+  const { lines } = renderChanges(pkg, { group, timediff: false }, {
+    isSelected: dep => dep === resolved[1],
+    isChecked: dep => dep === resolved[0],
+  })
+
+  const checked = lines.find(line => line.includes('first'))!
+  const focused = lines.find(line => line.includes('second'))!
+  expect(checked).toContain(FIG_CHECK)
+  expect(checked).not.toContain(c.inverse.open)
+  expect(focused).toContain(c.inverse.open + FIG_POINTER + FIG_UNCHECK)
+  expect(focused.endsWith(c.inverse.close)).toBe(true)
+  expect(stripVTControlCharacters(focused).indexOf('1.0.0')).toBe(stripVTControlCharacters(checked).indexOf('1.0.0'))
 })
 
 it('keeps the in-range target of a provenance downgrade, unchecked', async () => {

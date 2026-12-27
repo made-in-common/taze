@@ -151,6 +151,12 @@ export function renderChanges(
       'LLRRRRRLL',
     )
 
+    if (interactive) {
+      const focused = changes.findIndex(change => interactive.isSelected(change))
+      if (focused !== -1)
+        table[focused] = c.inverse(table[focused])
+    }
+
     const changeToTable = new Map(changes.map((change, idx) => [change, table[idx]]))
 
     if (group) {
