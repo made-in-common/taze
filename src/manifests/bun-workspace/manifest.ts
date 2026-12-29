@@ -3,6 +3,7 @@ import type { Manifest } from '../types'
 import { readFile, writeFile } from 'node:fs/promises'
 import detectIndent from 'detect-indent'
 import { resolve } from 'pathe'
+import { isCatalogExcluded } from '../../utils/config'
 import { dumpDependencies, parseDependency } from '../dependencies'
 
 export async function loadBunWorkspace(
@@ -43,7 +44,7 @@ export async function loadBunWorkspace(
 
   if (workspaces) {
     // Check if workspaces has catalog (singular)
-    if (workspaces.catalog) {
+    if (workspaces.catalog && !isCatalogExcluded('default', options)) {
       catalogs.push(
         createBunWorkspaceEntry('bun-catalog:default', workspaces.catalog),
       )
@@ -52,6 +53,9 @@ export async function loadBunWorkspace(
     // Check if workspaces has catalogs (plural)
     if (workspaces.catalogs) {
       for (const key of Object.keys(workspaces.catalogs)) {
+        if (isCatalogExcluded(key, options))
+          continue
+
         catalogs.push(
           createBunWorkspaceEntry(`bun-catalog:${key}`, workspaces.catalogs[key]),
         )

@@ -220,6 +220,8 @@ export default defineConfig({
   exclude: [
     'webpack'
   ],
+  // skip specific pnpm, Yarn, or Bun catalogs by name (use 'default' for the unnamed catalog)
+  excludeCatalogs: ['peers'],
   // fetch latest package info from registry without cache
   force: true,
   // use a custom fast-npm-meta compatible API endpoint

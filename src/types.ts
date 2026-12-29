@@ -194,6 +194,11 @@ export interface CommonOptions {
    * interactive mode).
    */
   exclude?: string | string[]
+  /**
+   * Exact names of pnpm, Yarn, or Bun catalogs to skip.
+   * Use `default` to skip the unnamed catalog.
+   */
+  excludeCatalogs?: string | string[]
   loglevel?: LogLevel
   failOnOutdated?: boolean
   /**
