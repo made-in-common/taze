@@ -59,7 +59,7 @@ async function resolveJsrDependency(
 
   let target: string | undefined
   try {
-    const versionLocked = /^\d/.test(dep.currentVersion)
+    const versionLocked = /^=?\d/.test(dep.currentVersion)
     // Bare `--include-locked` historically checks exact versions within the
     // minor range; explicit/per-package modes keep their selected range.
     const targetMode = options.includeLocked && versionLocked && mergedMode === 'default'

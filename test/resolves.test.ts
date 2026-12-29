@@ -587,3 +587,19 @@ it('excludes package versions from the maturity period filter', () => {
   expect(getVersionOfTag(makeResolvedDepForMaturityPeriod(), 'latest', maturityOptions)).toBe('1.2.0')
   expect(getVersionOfTag(makeResolvedDepForMaturityPeriod(), 'beta', maturityOptions)).toBe('1.2.0')
 })
+
+it('treats an `=` pinned version as locked and keeps the `=` when updating it', async () => {
+  const raw: RawDep = {
+    name: 'typescript',
+    currentVersion: '=4.0.0',
+    source: 'dependencies',
+    update: true,
+  }
+
+  const skipped = await resolveDependency({ ...raw }, { mode: 'major' } as CheckOptions)
+  expect(skipped.targetVersion).toBe('=4.0.0')
+
+  const included = await resolveDependency({ ...raw }, { mode: 'major', includeLocked: true } as CheckOptions)
+  expect(included.targetVersion).toBe('=6.0.0')
+  expect(included.diff).toBe('major')
+})
