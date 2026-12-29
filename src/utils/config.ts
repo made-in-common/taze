@@ -1,5 +1,5 @@
 import type { SemVerRange } from 'verkit'
-import type { CheckOptions } from '../types'
+import type { CheckOptions, CommonOptions } from '../types'
 import { toArray } from '@antfu/utils'
 import { satisfies, tryParseRange } from 'verkit'
 import { filterToRegex } from './dependenciesFilter'
@@ -16,6 +16,10 @@ function getParsedExcludeRange(range: string): SemVerRange | null {
     parsedExcludeRangeCache.set(range, parsed)
   }
   return parsed
+}
+
+export function isCatalogExcluded(name: string, options: CommonOptions) {
+  return toArray(options.excludeCatalogs).includes(name)
 }
 
 export function getPackageMode(pkgName: string, options: CheckOptions) {

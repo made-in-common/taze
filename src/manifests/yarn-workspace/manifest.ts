@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { join, resolve } from 'pathe'
+import { isCatalogExcluded } from '../../utils/config'
 import { dumpDependencies, parseDependency } from '../dependencies'
 
 async function loadYarnWorkspace(
@@ -45,7 +46,7 @@ async function loadYarnWorkspace(
     } satisfies YarnWorkspaceMeta
   }
 
-  if (raw?.catalog) {
+  if (raw?.catalog && !isCatalogExcluded('default', options)) {
     catalogs.push(
       createYarnWorkspaceEntry('yarn-catalog:default', raw.catalog),
     )
@@ -53,6 +54,9 @@ async function loadYarnWorkspace(
 
   if (raw?.catalogs) {
     for (const key of Object.keys(raw.catalogs)) {
+      if (isCatalogExcluded(key, options))
+        continue
+
       catalogs.push(
         createYarnWorkspaceEntry(`yarn-catalog:${key}`, raw.catalogs[key]),
       )

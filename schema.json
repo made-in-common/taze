@@ -46,6 +46,13 @@
         { "type": "array", "items": { "type": "string" } }
       ]
     },
+    "excludeCatalogs": {
+      "description": "Exact names of pnpm, Yarn, or Bun catalogs to skip. Use 'default' for the unnamed catalog.",
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
     "loglevel": {
       "type": "string",
       "enum": ["debug", "info", "warn", "error", "silent"],

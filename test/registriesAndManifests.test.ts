@@ -1,7 +1,7 @@
 import type { Manifest } from '../src/manifests'
 import type { RawDep } from '../src/types'
 import { describe, expect, it } from 'vitest'
-import { builtinManifests, getManifests, loadPackage, writePackage } from '../src/manifests'
+import { builtinManifests, getManifests, loadPackage, loadPackages, writePackage } from '../src/manifests'
 import { getDiff, getGitHubActionDiff, getRegistry, registries, resolveDependency } from '../src/registries'
 
 describe('registries (package-type axis)', () => {
@@ -76,6 +76,35 @@ describe('manifests (file-source axis)', () => {
     expect(order('.yarnrc.yml')).toBeLessThan(order('pnpm-workspace.yaml'))
     expect(order('pnpm-workspace.yaml')).toBeLessThan(order('package.json'))
     expect(order('package.json')).toBeLessThan(order('github-action'))
+  })
+
+  it.each(['pnpm', 'yarn', 'bun'])('excludes selected %s catalogs without excluding their dependencies elsewhere', async (manager) => {
+    const cwd = `test/fixtures/${manager}-catalog`
+    const packages = await loadPackages({
+      cwd,
+      excludeCatalogs: ['default', 'react18'],
+    })
+
+    expect(packages.map(pkg => pkg.name)).toEqual([
+      `${manager}-catalog:react19`,
+      ...(manager === 'pnpm'
+        ? ['pnpm-workspace:overrides']
+        : []),
+      manager === 'bun'
+        ? '@taze/bun-monorepo-example'
+        : '@taze/monorepo-example',
+    ])
+    expect(packages[0].deps.map(dep => dep.name)).toContain('react')
+  })
+
+  it('matches a single excluded catalog name exactly', async () => {
+    const packages = await loadPackages({ cwd: 'test/fixtures/pnpm-catalog', excludeCatalogs: 'react18' })
+    expect(packages.map(pkg => pkg.name)).toEqual([
+      'pnpm-catalog:default',
+      'pnpm-catalog:react19',
+      'pnpm-workspace:overrides',
+      '@taze/monorepo-example',
+    ])
   })
 
   it('throws when writing an unknown package type', async () => {
