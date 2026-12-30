@@ -21,7 +21,7 @@ function rangeAllowsPrerelease(range: SemVerRange | string): boolean {
 }
 
 export function getVersionRangePrefix(v: string) {
-  const leadings = ['>=', '<=', '>', '<', '~', '^']
+  const leadings = ['>=', '<=', '>', '<', '~', '^', '=']
   const ver = v.trim()
 
   if (ver === '*' || ver === '')

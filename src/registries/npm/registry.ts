@@ -409,7 +409,7 @@ export function updateTargetVersion(
   forgiving = true,
   includeLocked = false,
 ) {
-  const versionLocked = /^\d+/.test(dep.currentVersion)
+  const versionLocked = /^=?\d/.test(dep.currentVersion)
   if (versionLocked && !includeLocked) {
     dep.targetVersion = dep.currentVersion
     dep.targetVersionTime = dep.currentVersionTime
@@ -585,7 +585,7 @@ async function resolveNpmDependency(
         return dep
       }
 
-      const versionLocked = /^\d+/.test(dep.currentVersion)
+      const versionLocked = /^=?\d/.test(dep.currentVersion)
       // Bare `--include-locked` historically checks exact versions within the minor range.
       // Explicit modes and per-package modes must keep their selected range.
       const targetMode = options.includeLocked && versionLocked && mergedMode === 'default'
